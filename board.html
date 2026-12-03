@@ -208,7 +208,7 @@
           <h1>免费额度追踪看板</h1>
           <p class="sub">各家大模型平台的免费额度汇总：永久免费的排在最前，同档里模型越强越靠前。每项都标了截止日、领取状态和你需要亲手做的下一步。</p>
         </div>
-        <div class="asof">数据截至<br /><b>2026 年 12 月 2 日</b><br />来源：你的统一网关与各平台账户记录</div>
+        <div class="asof">数据截至<br /><b>2026 年 12 月 3 日</b><br />来源：你的统一网关与各平台账户记录</div>
       </header>
 
       <section class="stats" aria-label="总览">
@@ -223,8 +223,9 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           提醒：这几件事别拖
         </h2>
-        <p class="hint">按紧急程度排序：先是持续失效的密钥，再是 Groq 免费档即将收紧，最后是 12 月内陆续到期的截止日。</p>
+        <p class="hint">按紧急程度排序：先是明天就下线的模型，再是持续失效的密钥、Groq 免费档收紧，最后是 12 月内陆续到期的截止日。</p>
         <ul>
+          <li><span class="dot"></span><span><b>明天就下线 · 硅基流动 Xing4.0-29B 2026-12-04 下线</b> —— 硅基流动 11 月 23 日公告（经 go2-ai 转载），复核以控制台为准；下线后硅基流动免费模型由 15 个减至 14 个。<span class="when">12-04 下线</span></span></li>
           <li><span class="dot"></span><span><b>最紧急 · SiliconFlow 密钥失效中</b> —— 应用里存的密钥带空格、被平台判定无效，这条线路目前全靠自动故障转移到 Groq 撑着。需重新粘贴不含空格的密钥。<span class="when">尽快重贴</span></span></li>
           <li><span class="dot"></span><span><b>重要变化 · Groq 免费档 12 月 14 日起大幅收紧</b> —— 全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD）；网关主力 groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。来源为 Groq 12 月 1 日邮件通知；官方 rate-limits 页 12 月 2 日复核仍显示旧限额，需在 12 月 14 日前后于控制台复核。<span class="when">12-14 生效</span></span></li>
           <li><span class="dot"></span><span><b>临近截止 · 12-07</b> —— 微信小程序云开发 hy4-preview 文本模型下线。<span class="when">12-07</span></span></li>
@@ -266,7 +267,7 @@
       <section class="cards dead-cards" id="dead-cards"></section>
 
       <footer>
-        本页更新于 2026 年 12 月 2 日。额度数字来自 2026 年 12 月 1—2 日在各平台账户与「免费 API 统一调用」应用中的实际记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。
+        本页更新于 2026 年 12 月 3 日。额度数字来自 2026 年 12 月 1—3 日在各平台账户与「免费 API 统一调用」应用中的实际记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。
       </footer>
     </main>
 
@@ -279,7 +280,7 @@
     </section>
 
     <script>
-      // 数据截至 2026-12-02，源自用户账户与网关记录（2026-12-01 核查）。
+      // 数据截至 2026-12-03，源自用户账户与网关记录（2026-12-01 起核查）。
       // perm: 0=永久免费 1=注册赠送(限时) 2=免费层/目录接入；cap: 能力 1-5（null=未评级）
       var ITEMS = [
         {
@@ -303,7 +304,7 @@
         {
           name: "SiliconFlow 硅基流动", en: "SiliconFlow", perm: 0, cap: 4,
           type: "永久免费", typeCls: "",
-          quota: "免费模型已增至 15 个，新增 Xing4.1-Preview（免费至 2026-12-15）；其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。",
+          quota: "免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。",
           flagship: "Qwen3 系列", deadline: "无截止 · 永久免费", deadlineSoon: false,
           status: "todo", statusText: "待处理 · 密钥异常",
           next: "在「免费 API 统一调用」应用里重新粘贴 SiliconFlow 密钥，注意不要带空格（现在这条线路靠故障转移到 Groq）；另有 ¥16 代金券可领，领取截止 2026-12-31。",
@@ -312,7 +313,7 @@
         {
           name: "Google Gemini", en: "Google AI Studio", perm: 0, cap: 5,
           type: "永久免费", typeCls: "",
-          quota: "免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。",
+          quota: "免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。备注：Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档（Gemini 3.8 Flash 等）不受影响。",
           flagship: "Gemini 系列", deadline: "无截止 · 永久免费", deadlineSoon: false,
           status: "blocked", statusText: "被阻塞 · 待验证",
           next: "先完成 Google 账号年龄验证，通过后创建 Gemini API 密钥并填进应用。",
@@ -321,7 +322,7 @@
         {
           name: "OpenRouter", en: "OpenRouter :free", perm: 0, cap: 4,
           type: "永久免费", typeCls: "",
-          quota: "免费模型（:free）目前约 13 个。注意变动：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，Particle-1 免费路由已撤下；thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费（此前记录有误，现予纠正）。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。",
+          quota: "免费模型（:free）目前约 13 个。新增 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。本轮变动：+Flint 1.1、+ScaleDown Toolcall、−Particle-1 :free，总数仍约 13 个。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。",
           flagship: "多模型聚合（:free 约 13 个）", deadline: "无截止 · 免费层", deadlineSoon: false,
           status: "pending", statusText: "待领取",
           next: "注册 OpenRouter 并领取 :free 免费模型额度；未充值时每天 50 次，累计充值 ≥$10 后升至 1000 次/天。",
@@ -339,10 +340,10 @@
         {
           name: "NVIDIA NIM", en: "NVIDIA Build", perm: 2, cap: 4,
           type: "免费层", typeCls: "layer",
-          quota: "已纳入免费目录，可试用多家开源模型的 NIM 推理接口，带故障转移。",
-          flagship: "多模型 NIM 接口", deadline: "以平台免费层政策为准", deadlineSoon: false,
-          status: "info", statusText: "已接入目录",
-          next: "确认 build.nvidia.com 账号的 API 密钥仍有效。",
+          quota: "免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。",
+          flagship: "Kimi K3 / DeepSeek V4.1 Flash / GLM-5.3", deadline: "以平台免费层政策为准", deadlineSoon: false,
+          status: "pending", statusText: "待领取",
+          next: "注册 NVIDIA 开发者账号并完成手机验证后，在 build.nvidia.com 领 key。",
           url: "https://build.nvidia.com"
         },
         {
@@ -456,6 +457,7 @@
       ];
 
       var LIMITED = [
+        { d: "2026-12-04", t: "硅基流动 Xing4.0-29B 下线", desc: "硅基流动 11-23 公告，下线后免费模型由 15 个减至 14 个，复核以控制台为准。" },
         { d: "2026-12-07", t: "微信小程序云开发 hy4-preview 文本模型下线", desc: "该文本模型停止服务，在用项目需提前迁移。" },
         { d: "2026-12-15", t: "packet.ai Token Factory 免费结束", desc: "12 月 16 日 00:00 UTC 起按量计费，免费额度请在此前用完。" },
         { d: "2026-12-15", t: "硅基流动 Xing4.1-Preview 免费结束", desc: "新增的第 15 个免费模型，免费期至 12 月 15 日。" },
