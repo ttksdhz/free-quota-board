@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "sync_secs": 300,
   "providers": {
     "groq": {
       "name": "Groq",
