@@ -100,6 +100,9 @@
       <button id="mkRegen" class="danger">重新生成</button>
     </span>
   </div>
+  <h3 style="margin-top:16px">NAS 本地分档 key</h3>
+  <p class="muted">以下四把 key 都是 NAS 本地 key，与云端分档 key 值不同。全部模型 key 可调全部模型；大 / 中 / 小 key 只能调对应档位的模型（大 ≥20B、中 7–9B、小 &lt;7B 或 flash）。新模型按 config.json 的 tiers 规则自动归档。</p>
+  <div id="tierKeys"></div>
 </section>
 
 </main>
@@ -107,6 +110,7 @@
 <script>
 let STATE = null;
 let masterKeyFull = "";
+let tierKeyFull = {};
 
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -130,6 +134,22 @@ async function refresh() {
   if (!STATE.ok) { toast("加载失败: " + (STATE.error || "")); return; }
   document.getElementById("masterMasked").textContent =
     "统一总 key: " + STATE.masterKeyMasked;
+
+  // NAS 本地分档 key 卡片: 每张写明可调模型清单与显示/复制/重新生成
+  document.getElementById("tierKeys").innerHTML =
+    [{ tier: "full", label: "全部模型", keyMasked: STATE.masterKeyMasked,
+       models: STATE.routes.map(r => r.name) },
+     ...(STATE.tierKeys || [])].map(t => `
+    <div class="keyitem">
+      <div><b>${esc(t.label)} key</b>
+        <span class="mono" id="tkMasked-${esc(t.tier)}">${esc(t.keyMasked)}</span></div>
+      <div class="muted">可调模型(${t.models.length} 个): ${t.models.length ? t.models.map(m => `<span class="tag">${esc(m)}</span>`).join("") : "（暂无，等待 config.json 的 tiers 落地；tiers 缺失时分档 key 暂无授权）"}</div>
+      <div>
+        <button onclick="tierShow('${esc(t.tier)}', this)">显示</button>
+        <button class="secondary" onclick="tierCopy('${esc(t.tier)}', this)">复制</button>
+        <button class="danger" onclick="tierRegen('${esc(t.tier)}', this)">重新生成</button>
+      </div>
+    </div>`).join("");
 
   // 聊天模型下拉
   const sel = document.getElementById("chatModel");
@@ -275,6 +295,45 @@ document.getElementById("mkCopy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(masterKeyFull); toast("已复制"); }
   catch (e) { toast("复制失败,请先点“显示”再手动复制"); }
 });
+async function tierShow(tier, btn) {
+  const el = document.getElementById("tkMasked-" + tier);
+  if (tier === "full") {
+    const r = await api("api/masterkey", { action: "show" });
+    if (r.ok) { masterKeyFull = r.masterKey; el.textContent = r.masterKey; }
+    return;
+  }
+  const r = await api("api/masterkey", { action: "show-tier", tier });
+  if (r.ok) { tierKeyFull[tier] = r.tierKey; el.textContent = r.tierKey; }
+  else toast("显示失败: " + (r.error || ""));
+}
+async function tierCopy(tier, btn) {
+  let key = tier === "full" ? masterKeyFull : tierKeyFull[tier];
+  if (!key) {
+    if (tier === "full") {
+      const r = await api("api/masterkey", { action: "show" });
+      if (r.ok) key = masterKeyFull = r.masterKey;
+    } else {
+      const r = await api("api/masterkey", { action: "show-tier", tier });
+      if (r.ok) key = tierKeyFull[tier] = r.tierKey;
+    }
+  }
+  if (!key) { toast("获取失败"); return; }
+  try { await navigator.clipboard.writeText(key); toast("已复制"); }
+  catch (e) { toast("复制失败,请先点“显示”再手动复制"); }
+}
+async function tierRegen(tier, btn) {
+  if (!confirm("重新生成后,旧的这把 key 立即失效,确定吗?")) return;
+  const body = tier === "full" ? { action: "regenerate" }
+                               : { action: "regenerate-tier", tier };
+  const r = await api("api/masterkey", body);
+  if (r.ok) {
+    const key = tier === "full" ? r.masterKey : r.tierKey;
+    if (tier === "full") masterKeyFull = key; else tierKeyFull[tier] = key;
+    document.getElementById("tkMasked-" + tier).textContent = key;
+    toast("已重新生成");
+  } else toast("重新生成失败: " + (r.error || ""));
+}
+
 document.getElementById("mkRegen").addEventListener("click", async () => {
   if (!confirm("重新生成后,旧的统一总 key 立即失效,确定吗?")) return;
   const r = await api("api/masterkey", { action: "regenerate" });
