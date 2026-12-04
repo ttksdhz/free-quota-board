@@ -157,6 +157,19 @@
       .gateway code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--surface-2); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
       .gateway p { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
 
+      /* Third-party relay section */
+      .risk-band { background: var(--red-soft); border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 14px; display: flex; gap: 10px; font-size: 14px; line-height: 1.65; }
+      .risk-band svg { flex: none; color: var(--red); margin-top: 3px; }
+      .risk-band b { color: var(--red); }
+      .relay-card { grid-template-columns: 1fr auto; }
+      .verify { margin-top: 10px; background: var(--amber-soft); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+      .verify .tag { font-weight: 700; color: var(--amber); margin-right: 6px; }
+      .relay-note { margin-top: 12px; font-size: 13px; color: var(--ink-2); line-height: 1.6; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
+      @media (max-width: 720px) {
+        .relay-card { grid-template-columns: 1fr; }
+        .relay-card .side { grid-column: 1; }
+      }
+
       .limited-band { display: grid; gap: 10px; }
       .limited-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 14px; line-height: 1.55; }
       .limited-item .d { font-weight: 700; color: var(--red); white-space: nowrap; }
@@ -263,6 +276,120 @@
         </div>
         <p>调用失败会自动故障转移到 Groq / SiliconFlow。SiliconFlow 密钥修好之前，它自己的 5 个模型实际走的是转移线路。</p>
       </section>
+
+      <h2 class="section-title">第三方中转 · 每日签到 <span class="note">非官方渠道，与上方官方免费档分开；金额均为站内额度，非现金</span></h2>
+      <div class="risk-band" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4m0 3.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span><b>风险提示：</b>以下均为第三方中转站，非官方渠道：额度与服务随时可能变化或停运，余额不保证，勿充值；各站额度不可合并使用。</span>
+      </div>
+      <section class="cards" aria-label="第三方中转站签到列表">
+        <article class="card relay-card">
+          <div>
+            <h3>AgentRouter <span class="en">agentrouter.org</span></h3>
+            <p class="quota">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p>
+            <div class="meta">
+              <span><span class="k">注册条件</span>用 GitHub 或 LinuxDO 账号登录</span>
+              <span><span class="k">备注</span>公益站，不支持充值、不承诺 SLA；模型限量供应，每天分批投放</span>
+            </div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://agentrouter.org" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>AnyRouter <span class="en">anyrouter.top</span></h3>
+            <p class="quota">注册送 $75，邀请链接注册再 +$50，每日签到 +$25。</p>
+            <div class="meta">
+              <span><span class="k">注册门槛</span>GitHub 账号满 5 年，或 LinuxDO 信任等级 ≥2，或教育邮箱</span>
+              <span><span class="k">备注</span>公益站，社区口碑好</span>
+            </div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://anyrouter.top" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>happycoding <span class="en">happycoding.online</span></h3>
+            <p class="quota">每日签到 +$5。</p>
+            <div class="meta">
+              <span><span class="k">领取条件</span>Sub2API 订阅制面板，价格登录后可见</span>
+            </div>
+            <div class="verify"><span class="tag">【待核实】</span>第三方监测站报该站连续 7 天不可达，与 12 月 3 日签到成功截图矛盾。</div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://happycoding.online" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>南梁 <span class="en">api.llm.pm</span></h3>
+            <p class="quota">每日签到约 +¥0.58（人民币余额）。</p>
+            <div class="meta">
+              <span><span class="k">注册条件</span>注册需邀请码、限时开放（1000 名额先到先得）；无注册赠金，只能签到攒</span>
+            </div>
+            <div class="verify"><span class="tag">【待核实】</span>截图显示余额曾从 ¥11.23 跌至 ¥1.03，原因不明。</div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://api.llm.pm" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>apikey.casa <span class="en">apikey.casa</span></h3>
+            <p class="quota">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p>
+            <div class="verify"><span class="tag">【待核实】</span>个人维护、2026 年 11 月才公开推广，运营时间短，签到金额仅见截图。</div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://apikey.casa" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>orbitix <span class="en">orbitix.site</span></h3>
+            <p class="quota">每日签到约 +$11.70。</p>
+            <div class="verify"><span class="tag">【待核实】</span>签到金额仅见截图，站方未公示签到规则。</div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://orbitix.site" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+
+        <article class="card relay-card">
+          <div>
+            <h3>chatflowsai <span class="en">ai.chatflowsai.com</span></h3>
+            <p class="quota">新注册 $30，每日签到 +$5。</p>
+            <div class="meta">
+              <span><span class="k">注册条件</span>注册需邀请码（在 LinuxDO 用 5 LDC 兑换）</span>
+            </div>
+            <div class="verify"><span class="tag">【待核实】</span>2026 年 12 月 3 日有用户报 429/503 无法使用；截图 +50 单位不明。</div>
+            <div class="next"><span class="tag">下一步</span><span>每天自己登录签到领取。</span></div>
+          </div>
+          <div class="side">
+            <span class="pill todo">待领取</span>
+            <a class="visit" href="https://ai.chatflowsai.com" target="_blank" rel="noopener">去官网 →</a>
+          </div>
+        </article>
+      </section>
+      <p class="relay-note">说明：LinuxDO（linux.do）本身是技术论坛，不是中转站；它是 AgentRouter 的登录方式之一，AnyRouter 要求 LinuxDO 信任等级 ≥2 才能注册。</p>
 
       <h2 class="section-title">已失效 / 不值得办 <span class="note">2026-12-01 核查过，避免你再去白跑一趟</span></h2>
       <section class="cards dead-cards" id="dead-cards"></section>
