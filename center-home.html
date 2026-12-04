@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>免费 API 中心</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f8; color: #222; font-size: 14px; }
+  header { background: #1565d8; color: #fff; padding: 14px 20px 0; }
+  header h1 { margin: 0; font-size: 20px; }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; }
+  .tabs button { background: rgba(255,255,255,.2); color: #fff; border: none; border-radius: 6px 6px 0 0; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+  .tabs button.active { background: #fff; color: #1565d8; font-weight: bold; }
+  main { height: calc(100% - 92px); }
+  iframe { width: 100%; height: 100%; border: 0; display: none; background: #fff; }
+  iframe.active { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>免费 API 中心</h1>
+  <div class="tabs">
+    <button id="tabBoard" class="active">免费额度看板</button>
+    <button id="tabConsole">统一调用控制台</button>
+  </div>
+</header>
+<main>
+  <iframe id="frameBoard" class="active" src="board" title="免费额度看板"></iframe>
+  <iframe id="frameConsole" src="console" title="统一调用控制台"></iframe>
+</main>
+<script>
+function show(which) {
+  document.getElementById("frameBoard").classList.toggle("active", which === "board");
+  document.getElementById("frameConsole").classList.toggle("active", which === "console");
+  document.getElementById("tabBoard").classList.toggle("active", which === "board");
+  document.getElementById("tabConsole").classList.toggle("active", which === "console");
+}
+document.getElementById("tabBoard").addEventListener("click", () => show("board"));
+document.getElementById("tabConsole").addEventListener("click", () => show("console"));
+</script>
+</body>
+</html>
