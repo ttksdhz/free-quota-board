@@ -12,7 +12,10 @@
   .tabs { display: flex; gap: 8px; margin-top: 12px; }
   .tabs button { background: rgba(255,255,255,.2); color: #fff; border: none; border-radius: 6px 6px 0 0; padding: 8px 16px; cursor: pointer; font-size: 14px; }
   .tabs button.active { background: #fff; color: #1565d8; font-weight: bold; }
-  main { height: calc(100% - 92px); }
+  #syncStatus { font-size: 12px; opacity: .85; padding: 6px 0 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #syncStatus.syncBad { color: #ff9e9e; font-weight: bold; opacity: 1; }
+  main { height: calc(100% - 120px); }
   iframe { width: 100%; height: 100%; border: 0; display: none; background: #fff; }
   iframe.active { display: block; }
 </style>
@@ -24,6 +27,7 @@
     <button id="tabBoard" class="active">免费额度看板</button>
     <button id="tabConsole">统一调用控制台</button>
   </div>
+  <div id="syncStatus">同步：加载中…</div>
 </header>
 <main>
   <iframe id="frameBoard" class="active" src="board" title="免费额度看板"></iframe>
@@ -38,6 +42,42 @@ function show(which) {
 }
 document.getElementById("tabBoard").addEventListener("click", () => show("board"));
 document.getElementById("tabConsole").addEventListener("click", () => show("console"));
+
+async function refreshSyncStatus() {
+  const el = document.getElementById("syncStatus");
+  if (!el) return;
+  try {
+    const r = await fetch("api/sync-status");
+    const s = await r.json();
+    let latest = null, latestVia = null;
+    const failed = [];
+    for (const name of Object.keys(s.files || {})) {
+      const f = s.files[name];
+      if (f.last_error) failed.push(name + " " + f.last_error);
+      if (f.last_success && (!latest || f.last_success > latest)) {
+        latest = f.last_success; latestVia = f.via;
+      }
+    }
+    if (failed.length) {
+      el.textContent = "上次同步失败：" + failed.join("；");
+      el.classList.add("syncBad");
+    } else if (latest) {
+      const viaText = latestVia === "jsdelivr" ? "jsDelivr"
+        : latestVia === "raw" ? "raw" : "包内旧版";
+      const next = s.next_cycle ? " · 下次 " + s.next_cycle.slice(11) : "";
+      el.textContent = "同步：" + latest + " via " + viaText + next;
+      el.classList.remove("syncBad");
+    } else {
+      el.textContent = "同步：尚未同步（包内旧版）";
+      el.classList.remove("syncBad");
+    }
+  } catch (e) {
+    el.textContent = "同步状态获取失败";
+    el.classList.add("syncBad");
+  }
+}
+refreshSyncStatus();
+setInterval(refreshSyncStatus, 60000);
 </script>
 </body>
 </html>
