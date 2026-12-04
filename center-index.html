@@ -11,6 +11,9 @@
   header { background: #1565d8; color: #fff; padding: 16px 20px; }
   header h1 { margin: 0; font-size: 20px; }
   header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
+  #syncStatus { font-size: 12px; opacity: .85; margin-top: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #syncStatus.syncBad { color: #ffb4ab; font-weight: bold; opacity: 1; }
   main { max-width: 1080px; margin: 0 auto; padding: 16px; }
   section { background: #fff; border: 1px solid #e3e6ea; border-radius: 8px;
             padding: 16px; margin-bottom: 16px; }
@@ -49,6 +52,7 @@
 <header>
   <h1>免费 API 统一调用</h1>
   <p>多家免费大模型 API 统一成一个接口:一个统一模型名,自动切换提供商,失败自动换下一个。</p>
+  <div id="syncStatus">同步：加载中…</div>
 </header>
 <main>
 
@@ -344,7 +348,43 @@ document.getElementById("mkRegen").addEventListener("click", async () => {
   } else toast("重新生成失败");
 });
 
+async function refreshSyncStatus() {
+  const el = document.getElementById("syncStatus");
+  if (!el) return;
+  try {
+    const r = await fetch("api/sync-status");
+    const s = await r.json();
+    let latest = null, latestVia = null;
+    const failed = [];
+    for (const name of Object.keys(s.files || {})) {
+      const f = s.files[name];
+      if (f.last_error) failed.push(name + " " + f.last_error);
+      if (f.last_success && (!latest || f.last_success > latest)) {
+        latest = f.last_success; latestVia = f.via;
+      }
+    }
+    if (failed.length) {
+      el.textContent = "上次同步失败：" + failed.join("；");
+      el.classList.add("syncBad");
+    } else if (latest) {
+      const viaText = latestVia === "jsdelivr" ? "jsDelivr"
+        : latestVia === "raw" ? "raw" : "包内旧版";
+      const next = s.next_cycle ? " · 下次 " + s.next_cycle.slice(11) : "";
+      el.textContent = "同步：" + latest + " via " + viaText + next;
+      el.classList.remove("syncBad");
+    } else {
+      el.textContent = "同步：尚未同步（包内旧版）";
+      el.classList.remove("syncBad");
+    }
+  } catch (e) {
+    el.textContent = "同步状态获取失败";
+    el.classList.add("syncBad");
+  }
+}
+
 refresh();
+refreshSyncStatus();
+setInterval(refreshSyncStatus, 60000);
 </script>
 </body>
 </html>
