@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>免费 API 统一调用</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #f4f6f8; color: #222; font-size: 14px; line-height: 1.6; }
+  header { background: #1565d8; color: #fff; padding: 16px 20px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border: 1px solid #e3e6ea; border-radius: 8px;
+            padding: 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 6px; font-size: 14px; }
+  button { background: #1565d8; color: #fff; border: none; border-radius: 6px;
+           padding: 6px 12px; cursor: pointer; font-size: 13px; margin: 2px; }
+  button.secondary { background: #e8edf2; color: #222; }
+  button.danger { background: #d93025; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select, textarea { border: 1px solid #cfd6dd; border-radius: 6px;
+           padding: 7px 9px; font-size: 14px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; min-width: 120px; }
+  .row .narrow { flex: 0 0 auto; min-width: 0; }
+  .keyitem { border: 1px solid #e3e6ea; border-radius: 6px; padding: 8px 10px;
+             margin: 6px 0; background: #fafbfc; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .muted { color: #666; font-size: 12px; }
+  .ok { color: #137333; } .bad { color: #d93025; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left;
+           vertical-align: top; }
+  th { background: #f7f9fb; }
+  #chatAnswer { white-space: pre-wrap; background: #f7f9fb; border: 1px solid #e3e6ea;
+                border-radius: 6px; padding: 10px; min-height: 60px; margin-top: 10px; }
+  .tag { display: inline-block; background: #e3f0ff; color: #1565d8;
+         border-radius: 4px; padding: 0 6px; font-size: 12px; margin-right: 4px; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+           background: #222; color: #fff; padding: 8px 16px; border-radius: 6px;
+           display: none; z-index: 99; max-width: 90vw; }
+</style>
+</head>
+<body>
+<header>
+  <h1>免费 API 统一调用</h1>
+  <p>多家免费大模型 API 统一成一个接口:一个统一模型名,自动切换提供商,失败自动换下一个。</p>
+</header>
+<main>
+
+<section id="chatSec">
+  <h2>统一聊天控制台</h2>
+  <div class="row">
+    <select id="chatModel"></select>
+    <span class="narrow"><button id="chatSend">发送</button></span>
+  </div>
+  <div style="margin-top:8px"><textarea id="chatInput" placeholder="输入问题,例如:你好,请介绍一下你自己"></textarea></div>
+  <div id="chatMeta" class="muted"></div>
+  <div id="chatAnswer">回答会显示在这里。</div>
+</section>
+
+<section id="keysSec">
+  <h2>密钥管理</h2>
+  <p class="muted">密钥只保存在本机数据库里,不会上传。粘贴时会自动去掉全部空格(硅基流动密钥带空格会导致校验失败,已修复)。</p>
+  <div id="providers"></div>
+</section>
+
+<section id="catalogSec">
+  <h2>免费模型目录</h2>
+  <div id="catalog"></div>
+</section>
+
+<section id="quotaSec">
+  <h2>剩余额度</h2>
+  <p class="muted">额度来自每次调用响应头(x-ratelimit-* / x-remaining-*)或硅基流动余额接口;没有响应头数据的提供商不会显示数字。</p>
+  <div id="quota"></div>
+</section>
+
+<section id="logsSec">
+  <h2>调用记录</h2>
+  <div id="logs"></div>
+</section>
+
+<section id="gwSec">
+  <h2>统一网关</h2>
+  <p><b>网关已直接内置在本应用里，不用下载任何包。</b>外部工具（Cherry Studio、Claude Code 等）可直接调用本服务：</p>
+  <p>直连地址：<span class="mono">http://飞牛IP:18080/v1</span><br>
+     经飞牛网关：<span class="mono">/app/mian-fei-api-zhong-xin/v1</span><br>
+     API Key：本页显示的统一总 key<br>
+     模型名：统一模型名，例如 <span class="mono">groq-gpt-oss-120b</span>。</p>
+  <div class="row">
+    <span class="mono" id="masterMasked">加载中…</span>
+    <span class="narrow">
+      <button id="mkShow">显示</button>
+      <button id="mkCopy" class="secondary">复制</button>
+      <button id="mkRegen" class="danger">重新生成</button>
+    </span>
+  </div>
+</section>
+
+</main>
+<div id="toast"></div>
+<script>
+let STATE = null;
+let masterKeyFull = "";
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3000);
+}
+async function api(path, body) {
+  const opt = { method: body ? "POST" : "GET",
+                headers: { "Content-Type": "application/json" } };
+  if (body) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  return r.json();
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function refresh() {
+  STATE = await api("api/getstate");
+  if (!STATE.ok) { toast("加载失败: " + (STATE.error || "")); return; }
+  document.getElementById("masterMasked").textContent =
+    "统一总 key: " + STATE.masterKeyMasked;
+
+  // 聊天模型下拉
+  const sel = document.getElementById("chatModel");
+  const cur = sel.value;
+  sel.innerHTML = STATE.routes.map(r =>
+    `<option value="${esc(r.name)}">${esc(r.name)} - ${esc(r.label)}</option>`).join("");
+  if (cur) sel.value = cur;
+
+  // 密钥管理, 按 8 个提供商分组
+  const prov = document.getElementById("providers");
+  prov.innerHTML = Object.keys(STATE.guides).map(pid => {
+    const g = STATE.guides[pid];
+    const keys = STATE.keys.filter(k => k.provider === pid);
+    const keyHtml = keys.length ? keys.map(k => `
+      <div class="keyitem">
+        <div><b>${esc(k.label)}</b> <span class="mono">${esc(k.keyMasked)}</span>
+        <span class="muted">${esc(k.created_at || "")}</span></div>
+        <div>
+          <button onclick="testKey(${k.id}, this)">测试</button>
+          <button class="secondary" onclick="listLive(${k.id}, this)">实时模型</button>
+          <button class="secondary" onclick="refreshQuota(${k.id}, this)">刷新额度</button>
+          <button class="danger" onclick="deleteKey(${k.id}, this)">删除</button>
+          <span class="muted" id="kr-${k.id}"></span>
+          <div id="lm-${k.id}"></div>
+        </div>
+      </div>`).join("") : `<p class="muted">尚未添加密钥。</p>`;
+    return `<h3>${esc(g.name)} <span class="muted">${esc(g.quota)}</span></h3>
+      <p class="muted">${esc(g.guide)}</p>${keyHtml}
+      <div class="row">
+        <input id="label-${pid}" placeholder="备注(可选,例如:主用)">
+        <input id="key-${pid}" placeholder="粘贴 ${esc(g.name)} API key" autocomplete="off">
+        <span class="narrow"><button onclick="addKey('${pid}', this)">添加密钥</button></span>
+      </div>`;
+  }).join("");
+
+  // 目录
+  const byProv = {};
+  STATE.catalog.forEach(c => { (byProv[c.provider] = byProv[c.provider] || []).push(c); });
+  document.getElementById("catalog").innerHTML =
+    `<table><tr><th>提供商</th><th>模型</th><th>统一路由</th><th>额度</th></tr>` +
+    Object.keys(byProv).map(pid => byProv[pid].map(c =>
+      `<tr><td>${esc(STATE.guides[pid].name)}</td><td class="mono">${esc(c.model)}</td>
+       <td>${c.route ? `<span class="tag">${esc(c.route)}</span>` : '<span class="muted">—</span>'}</td>
+       <td>${esc(c.quota)}</td></tr>`).join("")).join("") + `</table>`;
+
+  // 额度
+  document.getElementById("quota").innerHTML = STATE.quota.length ?
+    `<table><tr><th>提供商</th><th>备注</th><th>范围</th><th>剩余请求</th><th>请求上限</th>
+     <th>剩余 token</th><th>token 上限</th><th>余额</th><th>更新时间</th></tr>` +
+    STATE.quota.map(q => `<tr><td>${esc(q.provider)}</td><td>${esc(q.label || "")}</td>
+      <td>${esc(q.scope || "")}</td><td>${esc(q.remaining_requests ?? "—")}</td>
+      <td>${esc(q.limit_requests ?? "—")}</td><td>${esc(q.remaining_tokens ?? "—")}</td>
+      <td>${esc(q.limit_tokens ?? "—")}</td><td>${esc(q.balance ?? "—")}</td>
+      <td>${esc(q.updated_at || "")}</td></tr>`).join("") + `</table>`
+    : `<p class="muted">暂无额度快照,发一次聊天后会自动记录。</p>`;
+
+  // 调用记录
+  document.getElementById("logs").innerHTML = STATE.logs.length ?
+    `<table><tr><th>时间</th><th>统一模型</th><th>提供商</th><th>提供商模型</th>
+     <th>状态</th><th>token</th><th>耗时</th><th>错误</th></tr>` +
+    STATE.logs.slice(0, 50).map(l => `<tr><td>${esc(l.created_at || "")}</td>
+      <td>${esc(l.unified_model)}</td><td>${esc(l.provider)}</td>
+      <td class="mono">${esc(l.provider_model)}</td>
+      <td class="${l.status === "ok" ? "ok" : "bad"}">${esc(l.status)}</td>
+      <td>${l.prompt_tokens + l.completion_tokens}</td><td>${l.latency_ms}ms</td>
+      <td>${esc(l.error || "")}</td></tr>`).join("") + `</table>`
+    : `<p class="muted">暂无调用记录。</p>`;
+}
+
+async function addKey(pid, btn) {
+  const label = document.getElementById("label-" + pid).value;
+  const key = document.getElementById("key-" + pid).value;
+  btn.disabled = true;
+  const r = await api("api/addkey", { provider: pid, label, key });
+  btn.disabled = false;
+  if (r.ok) { toast("已添加"); await refresh(); }
+  else toast("添加失败: " + (r.error || ""));
+}
+async function deleteKey(id, btn) {
+  if (!confirm("确定删除这条密钥吗?")) return;
+  btn.disabled = true;
+  const r = await api("api/deletekey", { id });
+  btn.disabled = false;
+  if (r.ok) { toast("已删除"); await refresh(); }
+  else toast("删除失败: " + (r.error || ""));
+}
+async function testKey(id, btn) {
+  const el = document.getElementById("kr-" + id);
+  el.textContent = "测试中…";
+  const r = await api("api/testkey", { id });
+  el.textContent = r.ok ? (r.available ? "可用," + r.message : "不可用," + r.message)
+                        : "测试失败: " + (r.error || "");
+}
+async function listLive(id, btn) {
+  const el = document.getElementById("lm-" + id);
+  el.innerHTML = "加载中…";
+  const r = await api("api/listlivemodels", { id });
+  if (!r.ok) { el.innerHTML = `<span class="bad">${esc(r.error || "获取失败")}</span>`; return; }
+  el.innerHTML = `<div class="muted">实时模型 ${r.models.length} 个(带 ★ 的在免费目录里):</div>` +
+    r.models.map(m => `<span class="tag">${m.inCatalog ? "★ " : ""}${esc(m.id)}</span>`).join(" ");
+}
+async function refreshQuota(id, btn) {
+  const el = document.getElementById("kr-" + id);
+  el.textContent = "刷新中…";
+  const r = await api("api/refreshquota", { id });
+  el.textContent = r.ok ? (r.message || "已刷新") : "刷新失败: " + (r.error || "");
+  await refresh();
+}
+
+document.getElementById("chatSend").addEventListener("click", async () => {
+  const model = document.getElementById("chatModel").value;
+  const text = document.getElementById("chatInput").value.trim();
+  if (!text) { toast("请先输入问题"); return; }
+  const btn = document.getElementById("chatSend");
+  btn.disabled = true;
+  document.getElementById("chatAnswer").textContent = "调用中…";
+  document.getElementById("chatMeta").textContent = "";
+  const r = await api("api/chat", { model, messages: [{ role: "user", content: text }] });
+  btn.disabled = false;
+  if (r.ok) {
+    document.getElementById("chatAnswer").textContent = r.content || "(空回复)";
+    document.getElementById("chatMeta").textContent =
+      `实际提供商: ${r.providerName} / ${r.model} | token: ${r.prompt_tokens}+${r.completion_tokens} | 耗时: ${r.latency_ms}ms`;
+  } else {
+    document.getElementById("chatAnswer").textContent = "调用失败: " + (r.error || "");
+  }
+  await refresh();
+});
+
+document.getElementById("mkShow").addEventListener("click", async () => {
+  const r = await api("api/masterkey", { action: "show" });
+  if (r.ok) {
+    masterKeyFull = r.masterKey;
+    document.getElementById("masterMasked").textContent = "统一总 key: " + r.masterKey;
+  }
+});
+document.getElementById("mkCopy").addEventListener("click", async () => {
+  if (!masterKeyFull) {
+    const r = await api("api/masterkey", { action: "show" });
+    if (r.ok) masterKeyFull = r.masterKey;
+  }
+  if (!masterKeyFull) { toast("获取失败"); return; }
+  try { await navigator.clipboard.writeText(masterKeyFull); toast("已复制"); }
+  catch (e) { toast("复制失败,请先点“显示”再手动复制"); }
+});
+document.getElementById("mkRegen").addEventListener("click", async () => {
+  if (!confirm("重新生成后,旧的统一总 key 立即失效,确定吗?")) return;
+  const r = await api("api/masterkey", { action: "regenerate" });
+  if (r.ok) {
+    masterKeyFull = r.masterKey;
+    document.getElementById("masterMasked").textContent = "统一总 key: " + r.masterKey;
+    toast("已重新生成");
+  } else toast("重新生成失败");
+});
+
+refresh();
+</script>
+</body>
+</html>
