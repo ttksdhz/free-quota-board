@@ -94,6 +94,74 @@
       ],
       "guide": "阿里云百炼新用户有免费额度, qwen-flash 免费。",
       "quota": "新用户免费额度"
+    },
+    "agentrouter": {
+      "name": "AgentRouter",
+      "base": "https://agentrouter.org/v1",
+      "models": [
+        "claude-opus-4-8",
+        "glm-5.3"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在 AgentRouter 控制台的令牌页创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "kuaipao": {
+      "name": "快跑API",
+      "base": "https://kuaipao.ai/v1",
+      "models": [
+        "gpt-6.2-sol",
+        "claude-sonnet-4-5"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在快跑API 控制台的令牌页创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "orbitix": {
+      "name": "orbitix",
+      "base": "https://orbitix.site/v1",
+      "models": [
+        "gpt-6.1-sol"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在 orbitix 工作台创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "vsllm": {
+      "name": "维云",
+      "base": "https://vsllm.cc/v1",
+      "models": [
+        "claude-sonnet-5",
+        "gemini-3-flash-preview"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在维云控制台的令牌管理页创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "factory": {
+      "name": "Factory.pub",
+      "base": "https://factory.pub/v1",
+      "models": [
+        "gpt-5.6-sol",
+        "gpt-6.2-sol"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在 Factory.pub 工作台创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "tokenforge": {
+      "name": "TokenForge",
+      "base": "https://tokenforge.ai.studio/v1",
+      "models": [
+        "gpt-6-astra",
+        "glm-5.3"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在 TokenForge 工作台创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
+    },
+    "docode": {
+      "name": "DoCode",
+      "base": "https://docode.cc/v1",
+      "models": [
+        "gpt-5.5"
+      ],
+      "guide": "第三方中转站（非官方，余额不保证）。在 DoCode 控制台创建 API key，粘贴到下方。",
+      "quota": "中转站余额，按量扣费"
     }
   },
   "providerOrder": [
@@ -104,7 +172,14 @@
     "nvidia",
     "sambanova",
     "gemini",
-    "aliyun"
+    "aliyun",
+    "agentrouter",
+    "kuaipao",
+    "orbitix",
+    "vsllm",
+    "factory",
+    "tokenforge",
+    "docode"
   ],
   "routes": [
     {
@@ -466,6 +541,126 @@
           "openai/gpt-oss-20b"
         ]
       ]
+    },
+    {
+      "name": "agentrouter-claude-opus-4-8",
+      "label": "agentrouter-claude-opus-4-8 · AgentRouter Claude Opus 4.8",
+      "targets": [
+        [
+          "agentrouter",
+          "claude-opus-4-8"
+        ]
+      ]
+    },
+    {
+      "name": "agentrouter-glm-5.3",
+      "label": "agentrouter-glm-5.3 · AgentRouter GLM 5.3",
+      "targets": [
+        [
+          "agentrouter",
+          "glm-5.3"
+        ]
+      ]
+    },
+    {
+      "name": "kuaipao-gpt-6.2-sol",
+      "label": "kuaipao-gpt-6.2-sol · 快跑API GPT-6.2 Sol",
+      "targets": [
+        [
+          "kuaipao",
+          "gpt-6.2-sol"
+        ]
+      ]
+    },
+    {
+      "name": "kuaipao-claude-sonnet-4-5",
+      "label": "kuaipao-claude-sonnet-4-5 · 快跑API Claude Sonnet 4.5",
+      "targets": [
+        [
+          "kuaipao",
+          "claude-sonnet-4-5"
+        ]
+      ]
+    },
+    {
+      "name": "orbitix-gpt-6.1-sol",
+      "label": "orbitix-gpt-6.1-sol · orbitix GPT-6.1 Sol",
+      "targets": [
+        [
+          "orbitix",
+          "gpt-6.1-sol"
+        ]
+      ]
+    },
+    {
+      "name": "vsllm-claude-sonnet-5",
+      "label": "vsllm-claude-sonnet-5 · 维云 Claude Sonnet 5",
+      "targets": [
+        [
+          "vsllm",
+          "claude-sonnet-5"
+        ]
+      ]
+    },
+    {
+      "name": "vsllm-gemini-3-flash",
+      "label": "vsllm-gemini-3-flash · 维云 Gemini 3 Flash",
+      "targets": [
+        [
+          "vsllm",
+          "gemini-3-flash-preview"
+        ]
+      ]
+    },
+    {
+      "name": "factory-gpt-5.6-sol",
+      "label": "factory-gpt-5.6-sol · Factory.pub GPT-5.6 Sol",
+      "targets": [
+        [
+          "factory",
+          "gpt-5.6-sol"
+        ]
+      ]
+    },
+    {
+      "name": "factory-gpt-6.2-sol",
+      "label": "factory-gpt-6.2-sol · Factory.pub GPT-6.2 Sol",
+      "targets": [
+        [
+          "factory",
+          "gpt-6.2-sol"
+        ]
+      ]
+    },
+    {
+      "name": "tokenforge-gpt-6-astra",
+      "label": "tokenforge-gpt-6-astra · TokenForge GPT-6 Astra",
+      "targets": [
+        [
+          "tokenforge",
+          "gpt-6-astra"
+        ]
+      ]
+    },
+    {
+      "name": "tokenforge-glm-5.3",
+      "label": "tokenforge-glm-5.3 · TokenForge GLM 5.3",
+      "targets": [
+        [
+          "tokenforge",
+          "glm-5.3"
+        ]
+      ]
+    },
+    {
+      "name": "docode-gpt-5.5",
+      "label": "docode-gpt-5.5 · DoCode GPT-5.5",
+      "targets": [
+        [
+          "docode",
+          "gpt-5.5"
+        ]
+      ]
     }
   ],
   "catalog": [
@@ -758,6 +953,126 @@
       "kind": "对话",
       "route": null,
       "quota": "免费层"
+    },
+    {
+      "provider": "agentrouter",
+      "model": "claude-opus-4-8",
+      "modelId": "claude-opus-4-8",
+      "displayName": "Claude Opus 4.8",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "agentrouter-claude-opus-4-8",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "agentrouter",
+      "model": "glm-5.3",
+      "modelId": "glm-5.3",
+      "displayName": "GLM 5.3",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "agentrouter-glm-5.3",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "kuaipao",
+      "model": "gpt-6.2-sol",
+      "modelId": "gpt-6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "kuaipao-gpt-6.2-sol",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "kuaipao",
+      "model": "claude-sonnet-4-5",
+      "modelId": "claude-sonnet-4-5",
+      "displayName": "Claude Sonnet 4.5",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "kuaipao-claude-sonnet-4-5",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "orbitix",
+      "model": "gpt-6.1-sol",
+      "modelId": "gpt-6.1-sol",
+      "displayName": "GPT-6.1 Sol",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "orbitix-gpt-6.1-sol",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "vsllm",
+      "model": "claude-sonnet-5",
+      "modelId": "claude-sonnet-5",
+      "displayName": "Claude Sonnet 5",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "vsllm-claude-sonnet-5",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "vsllm",
+      "model": "gemini-3-flash-preview",
+      "modelId": "gemini-3-flash-preview",
+      "displayName": "Gemini 3 Flash Preview",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "vsllm-gemini-3-flash",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "factory",
+      "model": "gpt-5.6-sol",
+      "modelId": "gpt-5.6-sol",
+      "displayName": "GPT-5.6 Sol",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "factory-gpt-5.6-sol",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "factory",
+      "model": "gpt-6.2-sol",
+      "modelId": "gpt-6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "factory-gpt-6.2-sol",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "tokenforge",
+      "model": "gpt-6-astra",
+      "modelId": "gpt-6-astra",
+      "displayName": "GPT-6 Astra",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "tokenforge-gpt-6-astra",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "tokenforge",
+      "model": "glm-5.3",
+      "modelId": "glm-5.3",
+      "displayName": "GLM 5.3",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "tokenforge-glm-5.3",
+      "quota": "中转站余额，按量扣费"
+    },
+    {
+      "provider": "docode",
+      "model": "gpt-5.5",
+      "modelId": "gpt-5.5",
+      "displayName": "GPT-5.5",
+      "freeKind": "中转余额",
+      "kind": "对话",
+      "route": "docode-gpt-5.5",
+      "quota": "中转站余额，按量扣费"
     }
   ],
   "relaySites": [
@@ -861,7 +1176,18 @@
         "sf-deepseek-r1-qwen3-8b",
         "sf-qwen2.5-7b",
         "openrouter-qwen3-8b-free",
-        "aliyun-qwen-turbo"
+        "aliyun-qwen-turbo",
+        "agentrouter-claude-opus-4-8",
+        "agentrouter-glm-5.3",
+        "kuaipao-gpt-6.2-sol",
+        "kuaipao-claude-sonnet-4-5",
+        "orbitix-gpt-6.1-sol",
+        "vsllm-claude-sonnet-5",
+        "factory-gpt-5.6-sol",
+        "factory-gpt-6.2-sol",
+        "tokenforge-gpt-6-astra",
+        "tokenforge-glm-5.3",
+        "docode-gpt-5.5"
       ],
       "small": [
         "sf-qwen3.5-4b",
@@ -870,7 +1196,8 @@
         "zhipu-glm-4v-flash",
         "gemini-2.5-flash",
         "nvidia-glm-5.3-flash",
-        "openrouter-free"
+        "openrouter-free",
+        "vsllm-gemini-3-flash"
       ]
     }
   }
