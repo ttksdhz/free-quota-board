@@ -1,0 +1,834 @@
+{
+  "version": 1,
+  "providers": {
+    "groq": {
+      "name": "Groq",
+      "base": "https://api.groq.com/openai/v1",
+      "models": [
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.8-27b",
+        "allam-2-7b"
+      ],
+      "guide": "Groq 免费层每日刷新, gpt-oss-120b 限速 30/分钟、1000/天。",
+      "quota": "免费额度, 每日刷新"
+    },
+    "siliconflow": {
+      "name": "SiliconFlow 硅基流动",
+      "base": "https://api.siliconflow.cn/v1",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "Qwen/Qwen3.5-4B",
+        "THUDM/GLM-Z1-9B-0414",
+        "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+        "Qwen/Qwen2.5-7B-Instruct",
+        "THUDM/GLM-4-9B-0414",
+        "tencent/Hunyuan-MT-7B"
+      ],
+      "guide": "新用户赠金, 按量计费, 余额见 /user/info。",
+      "quota": "赠金余额, 用完为止"
+    },
+    "zhipu": {
+      "name": "Zhipu 智谱",
+      "base": "https://open.bigmodel.cn/api/paas/v4",
+      "models": [
+        "glm-4.7-flash",
+        "glm-4-flash",
+        "glm-4v-flash"
+      ],
+      "guide": "GLM-4.7-Flash 为普惠模型免费调用, 200K 上下文。",
+      "quota": "永久免费(普惠模型)"
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "base": "https://openrouter.ai/api/v1",
+      "models": [
+        "openrouter/free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "google/gemma-4-31b-it:free"
+      ],
+      "guide": "带 :free 后缀的模型免费, 需在官网注册后领取免费 key。",
+      "quota": "免费模型, 有速率限制"
+    },
+    "nvidia": {
+      "name": "NVIDIA NIM",
+      "base": "https://integrate.api.nvidia.com/v1",
+      "models": [
+        "z-ai/glm-5.3-flash",
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "guide": "NVIDIA Build 免费层, 需 NVIDIA 账号领取 API key。",
+      "quota": "免费层"
+    },
+    "sambanova": {
+      "name": "SambaNova",
+      "base": "https://api.sambanova.ai/v1",
+      "models": [
+        "gpt-oss-120b",
+        "gemma-4-31B-it",
+        "MiniMax-M3.1-Flash"
+      ],
+      "guide": "SambaNova Cloud 免费层, 注册即得免费额度。",
+      "quota": "免费层"
+    },
+    "gemini": {
+      "name": "Google Gemini",
+      "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "models": [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro"
+      ],
+      "guide": "Google AI Studio 免费 key, 需先完成 Google 年龄验证。",
+      "quota": "免费层, 有速率限制"
+    },
+    "aliyun": {
+      "name": "阿里云百炼",
+      "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "models": [
+        "qwen-turbo",
+        "qwen-plus",
+        "qwen-flash"
+      ],
+      "guide": "阿里云百炼新用户有免费额度, qwen-flash 免费。",
+      "quota": "新用户免费额度"
+    }
+  },
+  "providerOrder": [
+    "groq",
+    "siliconflow",
+    "zhipu",
+    "openrouter",
+    "nvidia",
+    "sambanova",
+    "gemini",
+    "aliyun"
+  ],
+  "routes": [
+    {
+      "name": "groq-gpt-oss-120b",
+      "label": "groq-gpt-oss-120b · Groq 主力 120B",
+      "targets": [
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "siliconflow",
+          "THUDM/GLM-Z1-9B-0414"
+        ]
+      ]
+    },
+    {
+      "name": "groq-gpt-oss-20b",
+      "label": "groq-gpt-oss-20b · Groq 快速 20B",
+      "targets": [
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3.5-4B"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen2.5-7B-Instruct"
+        ]
+      ]
+    },
+    {
+      "name": "groq-qwen3-27b",
+      "label": "groq-qwen3-27b · Groq 通义 27B",
+      "targets": [
+        [
+          "groq",
+          "qwen/qwen3.8-27b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "siliconflow",
+          "THUDM/GLM-Z1-9B-0414"
+        ]
+      ]
+    },
+    {
+      "name": "sf-qwen3-8b",
+      "label": "sf-qwen3-8b · 硅基流动 通义 8B",
+      "targets": [
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "siliconflow",
+          "THUDM/GLM-Z1-9B-0414"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "sf-qwen3.5-4b",
+      "label": "sf-qwen3.5-4b · 硅基流动 通义 3.5 4B",
+      "targets": [
+        [
+          "siliconflow",
+          "Qwen/Qwen3.5-4B"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen2.5-7B-Instruct"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "sf-glm-z1-9b",
+      "label": "sf-glm-z1-9b · 硅基流动 GLM 推理 9B",
+      "targets": [
+        [
+          "siliconflow",
+          "THUDM/GLM-Z1-9B-0414"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "sf-deepseek-r1-qwen3-8b",
+      "label": "sf-deepseek-r1-qwen3-8b · 硅基流动 R1 蒸馏",
+      "targets": [
+        [
+          "siliconflow",
+          "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+        ],
+        [
+          "siliconflow",
+          "THUDM/GLM-Z1-9B-0414"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ]
+      ]
+    },
+    {
+      "name": "sf-qwen2.5-7b",
+      "label": "sf-qwen2.5-7b · 硅基流动 通义 2.5 7B",
+      "targets": [
+        [
+          "siliconflow",
+          "Qwen/Qwen2.5-7B-Instruct"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3.5-4B"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "openrouter-free",
+      "label": "openrouter-free · OpenRouter 免费路由",
+      "targets": [
+        [
+          "openrouter",
+          "openrouter/free"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "openrouter-qwen3-8b-free",
+      "label": "openrouter-qwen3-8b-free · OpenRouter 通义 8B 免费",
+      "targets": [
+        [
+          "openrouter",
+          "qwen/qwen3-8b:free"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "openrouter-gpt-oss-20b-free",
+      "label": "openrouter-gpt-oss-20b-free · OpenRouter GPT-OSS 20B 免费",
+      "targets": [
+        [
+          "openrouter",
+          "openai/gpt-oss-20b:free"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "nvidia-llama-nemotron",
+      "label": "nvidia-llama-nemotron · NVIDIA Nemotron 49B",
+      "targets": [
+        [
+          "nvidia",
+          "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "nvidia-glm-5.3-flash",
+      "label": "nvidia-glm-5.3-flash · NVIDIA GLM-5.3-Flash",
+      "targets": [
+        [
+          "nvidia",
+          "z-ai/glm-5.3-flash"
+        ],
+        [
+          "zhipu",
+          "glm-4-flash"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "sambanova-llama-70b",
+      "label": "sambanova-llama-70b · SambaNova Llama 70B",
+      "targets": [
+        [
+          "sambanova",
+          "Meta-Llama-3.3-70B-Instruct"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "sambanova-gpt-oss-120b",
+      "label": "sambanova-gpt-oss-120b · SambaNova GPT-OSS 120B",
+      "targets": [
+        [
+          "sambanova",
+          "gpt-oss-120b"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ]
+      ]
+    },
+    {
+      "name": "zhipu-glm-4.7-flash",
+      "label": "zhipu-glm-4.7-flash · 智谱 GLM-4.7-Flash",
+      "targets": [
+        [
+          "zhipu",
+          "glm-4.7-flash"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ]
+      ]
+    },
+    {
+      "name": "zhipu-glm-4-flash",
+      "label": "zhipu-glm-4-flash · 智谱 GLM-4-Flash",
+      "targets": [
+        [
+          "zhipu",
+          "glm-4-flash"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3.5-4B"
+        ]
+      ]
+    },
+    {
+      "name": "zhipu-glm-4v-flash",
+      "label": "zhipu-glm-4v-flash · 智谱 GLM-4V-Flash 视觉",
+      "targets": [
+        [
+          "zhipu",
+          "glm-4v-flash"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    },
+    {
+      "name": "gemini-2.5-flash",
+      "label": "gemini-2.5-flash · Gemini 2.5 Flash",
+      "targets": [
+        [
+          "gemini",
+          "gemini-2.5-flash"
+        ],
+        [
+          "openrouter",
+          "openrouter/free"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ]
+      ]
+    },
+    {
+      "name": "aliyun-qwen-turbo",
+      "label": "aliyun-qwen-turbo · 百炼 通义 Turbo",
+      "targets": [
+        [
+          "aliyun",
+          "qwen-turbo"
+        ],
+        [
+          "siliconflow",
+          "Qwen/Qwen3-8B"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ]
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "modelId": "openai/gpt-oss-120b",
+      "displayName": "GPT-OSS 120B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": "groq-gpt-oss-120b",
+      "quota": "免费额度, 每日刷新"
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "modelId": "openai/gpt-oss-20b",
+      "displayName": "GPT-OSS 20B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": "groq-gpt-oss-20b",
+      "quota": "免费额度, 每日刷新"
+    },
+    {
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "modelId": "qwen/qwen3.8-27b",
+      "displayName": "Qwen3.8 27B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": "groq-qwen3-27b",
+      "quota": "免费额度, 每日刷新"
+    },
+    {
+      "provider": "groq",
+      "model": "allam-2-7b",
+      "modelId": "allam-2-7b",
+      "displayName": "ALLaM 2 7B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费额度, 每日刷新"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "Qwen/Qwen3-8B",
+      "modelId": "Qwen/Qwen3-8B",
+      "displayName": "Qwen3 8B",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": "sf-qwen3-8b",
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "Qwen/Qwen3.5-4B",
+      "modelId": "Qwen/Qwen3.5-4B",
+      "displayName": "Qwen3.5 4B",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": "sf-qwen3.5-4b",
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "Qwen/Qwen2.5-7B-Instruct",
+      "modelId": "Qwen/Qwen2.5-7B-Instruct",
+      "displayName": "Qwen2.5 7B Instruct",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": "sf-qwen2.5-7b",
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "THUDM/GLM-4-9B-0414",
+      "modelId": "THUDM/GLM-4-9B-0414",
+      "displayName": "GLM-4 9B",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": null,
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "THUDM/GLM-Z1-9B-0414",
+      "modelId": "THUDM/GLM-Z1-9B-0414",
+      "displayName": "GLM-Z1 9B",
+      "freeKind": "长期免费",
+      "kind": "推理",
+      "route": "sf-glm-z1-9b",
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+      "modelId": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+      "displayName": "DeepSeek R1 蒸馏 8B",
+      "freeKind": "长期免费",
+      "kind": "推理",
+      "route": "sf-deepseek-r1-qwen3-8b",
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "siliconflow",
+      "model": "tencent/Hunyuan-MT-7B",
+      "modelId": "tencent/Hunyuan-MT-7B",
+      "displayName": "混元翻译 7B",
+      "freeKind": "长期免费",
+      "kind": "翻译",
+      "route": null,
+      "quota": "赠金余额, 用完为止"
+    },
+    {
+      "provider": "zhipu",
+      "model": "glm-4.7-flash",
+      "modelId": "glm-4.7-flash",
+      "displayName": "GLM-4.7-Flash",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": "zhipu-glm-4.7-flash",
+      "quota": "永久免费(普惠模型)"
+    },
+    {
+      "provider": "zhipu",
+      "model": "glm-4-flash",
+      "modelId": "glm-4-flash",
+      "displayName": "GLM-4-Flash",
+      "freeKind": "长期免费",
+      "kind": "对话",
+      "route": "zhipu-glm-4-flash",
+      "quota": "永久免费(普惠模型)"
+    },
+    {
+      "provider": "zhipu",
+      "model": "glm-4v-flash",
+      "modelId": "glm-4v-flash",
+      "displayName": "GLM-4V-Flash",
+      "freeKind": "长期免费",
+      "kind": "视觉",
+      "route": "zhipu-glm-4v-flash",
+      "quota": "永久免费(普惠模型)"
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "modelId": "gemini-2.5-flash",
+      "displayName": "Gemini 2.5 Flash",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": "gemini-2.5-flash",
+      "quota": "免费层, 有速率限制"
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash-lite",
+      "modelId": "gemini-2.5-flash-lite",
+      "displayName": "Gemini 2.5 Flash-Lite",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费层, 有速率限制"
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "modelId": "gemini-2.5-pro",
+      "displayName": "Gemini 2.5 Pro",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费层, 有速率限制"
+    },
+    {
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "modelId": "openrouter/free",
+      "displayName": "免费模型自动路由",
+      "freeKind": ":free 免费",
+      "kind": "对话",
+      "route": "openrouter-free",
+      "quota": "免费模型, 有速率限制"
+    },
+    {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "displayName": "Nemotron 3 Ultra 550B",
+      "freeKind": ":free 免费",
+      "kind": "推理",
+      "route": null,
+      "quota": "免费模型, 有速率限制"
+    },
+    {
+      "provider": "openrouter",
+      "model": "google/gemma-4-31b-it:free",
+      "modelId": "google/gemma-4-31b-it:free",
+      "displayName": "Gemma 4 31B",
+      "freeKind": ":free 免费",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费模型, 有速率限制"
+    },
+    {
+      "provider": "aliyun",
+      "model": "qwen-turbo",
+      "modelId": "qwen-turbo",
+      "displayName": "通义千问 Turbo",
+      "freeKind": "新人额度",
+      "kind": "对话",
+      "route": "aliyun-qwen-turbo",
+      "quota": "新用户免费额度"
+    },
+    {
+      "provider": "aliyun",
+      "model": "qwen-plus",
+      "modelId": "qwen-plus",
+      "displayName": "通义千问 Plus",
+      "freeKind": "新人额度",
+      "kind": "对话",
+      "route": null,
+      "quota": "新用户免费额度"
+    },
+    {
+      "provider": "aliyun",
+      "model": "qwen-flash",
+      "modelId": "qwen-flash",
+      "displayName": "通义千问 Flash",
+      "freeKind": "新人额度",
+      "kind": "对话",
+      "route": null,
+      "quota": "新用户免费额度"
+    },
+    {
+      "provider": "nvidia",
+      "model": "z-ai/glm-5.3-flash",
+      "modelId": "z-ai/glm-5.3-flash",
+      "displayName": "GLM-5.3-Flash",
+      "freeKind": "免费试用",
+      "kind": "对话",
+      "route": "nvidia-glm-5.3-flash",
+      "quota": "免费层"
+    },
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "modelId": "nvidia/nemotron-3-ultra-550b-a55b",
+      "displayName": "Nemotron 3 Ultra 550B",
+      "freeKind": "免费试用",
+      "kind": "推理",
+      "route": null,
+      "quota": "免费层"
+    },
+    {
+      "provider": "nvidia",
+      "model": "moonshotai/kimi-k3.1-pro",
+      "modelId": "moonshotai/kimi-k3.1-pro",
+      "displayName": "Kimi K3.1 Pro",
+      "freeKind": "免费试用",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费层"
+    },
+    {
+      "provider": "sambanova",
+      "model": "gpt-oss-120b",
+      "modelId": "gpt-oss-120b",
+      "displayName": "GPT-OSS 120B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": "sambanova-gpt-oss-120b",
+      "quota": "免费层"
+    },
+    {
+      "provider": "sambanova",
+      "model": "gemma-4-31B-it",
+      "modelId": "gemma-4-31B-it",
+      "displayName": "Gemma 4 31B",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费层"
+    },
+    {
+      "provider": "sambanova",
+      "model": "MiniMax-M3.1-Flash",
+      "modelId": "MiniMax-M3.1-Flash",
+      "displayName": "MiniMax M3.1 Flash",
+      "freeKind": "免费层",
+      "kind": "对话",
+      "route": null,
+      "quota": "免费层"
+    }
+  ],
+  "relaySites": [
+    {
+      "name": "AgentRouter",
+      "url": "https://agentrouter.org",
+      "signupBonus": "注册 $100 + 邀请 $50",
+      "checkinReward": "每日签到 +$25",
+      "requirements": "GitHub / LinuxDO 账号登录；公益站，不支持充值、不承诺 SLA；模型限量供应、每天分批投放",
+      "verification": null,
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "AnyRouter",
+      "url": "https://anyrouter.top",
+      "signupBonus": "注册 $75 + 邀请 $50",
+      "checkinReward": "每日签到 +$25",
+      "requirements": "注册门槛：GitHub 账号满 5 年，或 LinuxDO 信任等级 ≥2，或教育邮箱",
+      "verification": null,
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "happycoding",
+      "url": "https://happycoding.online",
+      "signupBonus": null,
+      "checkinReward": "每日签到 +$5",
+      "requirements": "Sub2API 订阅制面板，价格登录后可见",
+      "verification": "第三方监测站报连续 7 天不可达，与 12-03 签到成功截图矛盾",
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "南梁",
+      "url": "https://api.llm.pm",
+      "signupBonus": "无注册赠金",
+      "checkinReward": "每日签到约 +¥0.58（人民币余额）",
+      "requirements": "注册需邀请码、限时开放（1000 名额先到先得）",
+      "verification": "截图显示余额曾从 ¥11.23 跌至 ¥1.03，原因不明",
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "apikey.casa",
+      "url": "https://apikey.casa",
+      "signupBonus": "注册送 $20 体验额度",
+      "checkinReward": "每日签到约 +$10",
+      "requirements": "无需充值",
+      "verification": "个人维护、2026-11 月才公开推广，运营时间短，签到金额仅见截图",
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "orbitix",
+      "url": "https://orbitix.site",
+      "signupBonus": null,
+      "checkinReward": "每日签到约 +$11.70",
+      "requirements": null,
+      "verification": "签到金额仅见截图，站方未公示签到规则",
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    },
+    {
+      "name": "chatflowsai",
+      "url": "https://ai.chatflowsai.com",
+      "signupBonus": "新注册 $30",
+      "checkinReward": "每日签到 +$5",
+      "requirements": "注册需邀请码（在 LinuxDO 用 5 LDC 兑换）",
+      "verification": "2026-12-03 有用户报 429/503 无法使用；截图 +50 单位不明",
+      "status": "待领取",
+      "nextStep": "每天自己登录签到领取"
+    }
+  ]
+}
