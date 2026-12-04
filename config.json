@@ -831,5 +831,47 @@
       "status": "待领取",
       "nextStep": "每天自己登录签到领取"
     }
-  ]
+  ],
+  "tiers": {
+    "rule": {
+      "large": "参数量 ≥20B",
+      "medium": "参数量 7B–9B",
+      "small": "参数量 ≤4B，以及所有 Flash 轻量模型",
+      "classify": [
+        "模型 id 或名称含 flash（不区分大小写）→ small",
+        "否则解析第一个 <数字>B（如 120B、27B、8B、4B）→ ≥20 large、7–9 medium、≤4 small",
+        "解析不到参数量且不是 flash → medium（默认中档）",
+        "例外：openrouter-free（OpenRouter 免费自动路由，无固定参数量）→ small"
+      ],
+      "note": "新路由加入时按此规则自动归档，无需手工改清单；档位边界如有调整，以云端应用 getState 返回的 tiers 为准。"
+    },
+    "routes": {
+      "large": [
+        "groq-gpt-oss-120b",
+        "groq-gpt-oss-20b",
+        "groq-qwen3-27b",
+        "openrouter-gpt-oss-20b-free",
+        "nvidia-llama-nemotron",
+        "sambanova-llama-70b",
+        "sambanova-gpt-oss-120b"
+      ],
+      "medium": [
+        "sf-qwen3-8b",
+        "sf-glm-z1-9b",
+        "sf-deepseek-r1-qwen3-8b",
+        "sf-qwen2.5-7b",
+        "openrouter-qwen3-8b-free",
+        "aliyun-qwen-turbo"
+      ],
+      "small": [
+        "sf-qwen3.5-4b",
+        "zhipu-glm-4.7-flash",
+        "zhipu-glm-4-flash",
+        "zhipu-glm-4v-flash",
+        "gemini-2.5-flash",
+        "nvidia-glm-5.3-flash",
+        "openrouter-free"
+      ]
+    }
+  }
 }
