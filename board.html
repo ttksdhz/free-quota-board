@@ -208,7 +208,7 @@
           <h1>免费额度追踪看板</h1>
           <p class="sub">各家大模型平台的免费额度汇总：永久免费的排在最前，同档里模型越强越靠前。每项都标了截止日、领取状态和你需要亲手做的下一步。</p>
         </div>
-        <div class="asof">数据截至<br /><b>2026 年 12 月 3 日</b><br />来源：你的统一网关与各平台账户记录</div>
+        <div class="asof">数据截至<br /><b>2026 年 12 月 4 日</b><br />来源：各平台官方页面核查与账户记录</div>
       </header>
 
       <section class="stats" aria-label="总览">
@@ -223,12 +223,13 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           提醒：这几件事别拖
         </h2>
-        <p class="hint">按紧急程度排序：先是明天就下线的模型，再是持续失效的密钥、Groq 免费档收紧，最后是 12 月内陆续到期的截止日。</p>
+        <p class="hint">按紧急程度排序：先是 3 天内到期的截止日，再是今日已下线的通知、持续失效的密钥与 Groq 免费档收紧，最后是 12 月内陆续到期的日子。</p>
         <ul>
-          <li><span class="dot"></span><span><b>明天就下线 · 硅基流动 Xing4.0-29B 2026-12-04 下线</b> —— 硅基流动 11 月 23 日公告（经 go2-ai 转载），复核以控制台为准；下线后硅基流动免费模型由 15 个减至 14 个。<span class="when">12-04 下线</span></span></li>
+          <li><span class="dot"></span><span><b>临近截止 · 12-07（3 天后）</b> —— 微信小程序云开发 hy4-preview 文本模型下线；火山引擎方舟 Coding Plan glm-5.4 八折结束（23:59:59 截止，属折扣活动，非免费档）。<span class="when">12-07</span></span></li>
+          <li><span class="dot"></span><span><b>近期截止 · 12-08（4 天后）</b> —— Hetzner Inference API 免费实验结束（已停发新 access token，仅存量用户可用到 12-08）；Kimi for Science 第一批申请截止。<span class="when">12-08</span></span></li>
+          <li><span class="dot"></span><span><b>已下线 · 硅基流动 Xing4.0-29B 已于今日下线</b> —— 此前预报现已生效，硅基流动免费模型由 15 个减至 14 个；Xing4.1-Preview 仍免费至 2026-12-15。<span class="when">今日生效</span></span></li>
           <li><span class="dot"></span><span><b>最紧急 · SiliconFlow 密钥失效中</b> —— 应用里存的密钥带空格、被平台判定无效，这条线路目前全靠自动故障转移到 Groq 撑着。需重新粘贴不含空格的密钥。<span class="when">尽快重贴</span></span></li>
-          <li><span class="dot"></span><span><b>重要变化 · Groq 免费档 12 月 14 日起大幅收紧</b> —— 全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD）；网关主力 groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。来源为 Groq 12 月 1 日邮件通知；官方 rate-limits 页 12 月 2 日复核仍显示旧限额，需在 12 月 14 日前后于控制台复核。<span class="when">12-14 生效</span></span></li>
-          <li><span class="dot"></span><span><b>临近截止 · 12-07</b> —— 微信小程序云开发 hy4-preview 文本模型下线。<span class="when">12-07</span></span></li>
+          <li><span class="dot"></span><span><b>重要变化 · Groq 免费档 12 月 14 日起大幅收紧</b> —— 全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD）；网关主力 groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。来源为 Groq 12 月 1 日邮件通知；官方 rate-limits 页 12 月 4 日复核仍显示旧限额（30 RPM / 1000 次每天），需在 12 月 14 日前后于控制台复核。<span class="when">12-14 生效</span></span></li>
           <li><span class="dot"></span><span><b>临近截止 · 12-15</b> —— packet.ai Token Factory 免费结束；硅基流动 Xing4.1-Preview 免费结束。<span class="when">12-15</span></span></li>
           <li><span class="dot"></span><span><b>临近截止 · 12-31</b> —— 七牛云 Conatus、腾讯云 TokenHub 新人包、硅基流动 ¥16 代金券、超算互联网新人 1 亿 Token、移动云 MobileClaw 到期；微信小程序云开发成长计划二期报名截止。<span class="when">12-31</span></span></li>
           <li><span class="dot"></span><span><b>智谱还差 500 万 tokens 没解锁</b> —— 完成实名认证即可到账，认证前赠送包其余部分已可用。<span class="when">有空就办</span></span></li>
@@ -267,7 +268,7 @@
       <section class="cards dead-cards" id="dead-cards"></section>
 
       <footer>
-        本页更新于 2026 年 12 月 3 日。额度数字来自 2026 年 12 月 1—3 日在各平台账户与「免费 API 统一调用」应用中的实际记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。
+        本页更新于 2026 年 12 月 4 日。额度数字来自 2026 年 12 月 1—4 日在各平台官方页面、账户与「免费 API 统一调用」应用中的核查记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。
       </footer>
     </main>
 
@@ -280,7 +281,7 @@
     </section>
 
     <script>
-      // 数据截至 2026-12-03，源自用户账户与网关记录（2026-12-01 起核查）。
+      // 数据截至 2026-12-04，源自各平台官方页面与用户账户、网关记录（2026-12-01 起核查）。
       // perm: 0=永久免费 1=注册赠送(限时) 2=免费层/目录接入；cap: 能力 1-5（null=未评级）
       var ITEMS = [
         {
@@ -295,7 +296,7 @@
         {
           name: "智谱开放平台", en: "Zhipu AI", perm: 1, cap: 5,
           type: "注册赠送", typeCls: "limited",
-          quota: "注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。",
+          quota: "注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。另：GLM-5.3-Flash 抵扣减半限时活动为 2026-11-24 至 2026-12-24（折扣活动，非免费档）。",
           flagship: "GLM-5.3-Flash", deadline: "赠送包截止日平台未公布", deadlineSoon: false,
           status: "todo", statusText: "已领取 · 还差一步",
           next: "完成实名认证，再解锁 500 万 tokens（当前未实名）。",
@@ -313,17 +314,17 @@
         {
           name: "Google Gemini", en: "Google AI Studio", perm: 0, cap: 5,
           type: "永久免费", typeCls: "",
-          quota: "免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。备注：Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档（Gemini 3.8 Flash 等）不受影响。",
-          flagship: "Gemini 系列", deadline: "无截止 · 永久免费", deadlineSoon: false,
-          status: "blocked", statusText: "被阻塞 · 待验证",
+          quota: "免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。",
+          flagship: "Gemini 4 Hydrogen", deadline: "无截止 · 永久免费", deadlineSoon: false,
+          status: "blocked", statusText: "受阻 · 年龄验证未完成",
           next: "先完成 Google 账号年龄验证，通过后创建 Gemini API 密钥并填进应用。",
           url: "https://aistudio.google.com"
         },
         {
           name: "OpenRouter", en: "OpenRouter :free", perm: 0, cap: 4,
           type: "永久免费", typeCls: "",
-          quota: "免费模型（:free）目前约 13 个。新增 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。本轮变动：+Flint 1.1、+ScaleDown Toolcall、−Particle-1 :free，总数仍约 13 个。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。",
-          flagship: "多模型聚合（:free 约 13 个）", deadline: "无截止 · 免费层", deadlineSoon: false,
+          quota: "官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。",
+          flagship: "多模型聚合（:free 共 12 个）", deadline: "无截止 · 免费层", deadlineSoon: false,
           status: "pending", statusText: "待领取",
           next: "注册 OpenRouter 并领取 :free 免费模型额度；未充值时每天 50 次，累计充值 ≥$10 后升至 1000 次/天。",
           url: "https://openrouter.ai"
@@ -358,7 +359,7 @@
         {
           name: "火山引擎方舟", en: "Volcengine Ark", perm: 2, cap: 3,
           type: "免费层", typeCls: "layer",
-          quota: "已接入统一网关（未进应用目录），豆包系列模型可经网关调用。",
+          quota: "已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。",
           flagship: "豆包系列", deadline: "以平台免费层政策为准", deadlineSoon: false,
           status: "info", statusText: "已接入网关",
           next: "确认方舟控制台的免费额度开通状态。",
@@ -421,10 +422,10 @@
         {
           name: "魔搭 ModelScope 每日魔粒", en: "ModelScope", perm: 0, cap: 3,
           type: "每日免费", typeCls: "",
-          quota: "每日登录领 200 魔粒，绑定已实名阿里云账号再加 50 魔粒；魔粒发放后 24 小时失效。",
-          flagship: "魔搭社区模型库", deadline: "每日刷新 · 24 小时失效", deadlineSoon: false,
+          quota: "每日登录送 200 魔粒（当日有效），绑定已实名阿里云账号再加 50 魔粒/天；每次调用约 0.5–2 魔粒。OpenAI 兼容接口 api-inference.modelscope.cn/v1，可调用 DeepSeek、GLM、Kimi、Qwen 等开源模型。领取条件：注册 + 验证邮箱 + 绑定完成实名的阿里云账号，无需绑卡。",
+          flagship: "DeepSeek / GLM / Kimi / Qwen 等开源模型", deadline: "每日刷新 · 当日有效", deadlineSoon: false,
           status: "pending", statusText: "待领取 · 每日刷新",
-          next: "每日登录魔搭领取魔粒（当日有效，记得当天用掉）。",
+          next: "注册并验证邮箱，绑定已实名的阿里云账号后，每日登录领取 200 + 50 魔粒（当日有效，记得当天用掉）。",
           url: "https://modelscope.cn"
         },
         {
@@ -457,11 +458,15 @@
       ];
 
       var LIMITED = [
-        { d: "2026-12-04", t: "硅基流动 Xing4.0-29B 下线", desc: "硅基流动 11-23 公告，下线后免费模型由 15 个减至 14 个，复核以控制台为准。" },
+        { d: "2026-12-04", t: "硅基流动 Xing4.0-29B 已下线", desc: "已于今日生效，硅基流动免费模型由 15 个减至 14 个。" },
         { d: "2026-12-07", t: "微信小程序云开发 hy4-preview 文本模型下线", desc: "该文本模型停止服务，在用项目需提前迁移。" },
+        { d: "2026-12-07", t: "火山方舟 Coding Plan glm-5.4 八折结束", desc: "八折优惠至 12 月 7 日 23:59:59（折扣活动，非免费档）；同计划 deepseek-v4.1-flash 3 折、kimi-k3.1-pro 折扣延续至 2027-01-31。" },
+        { d: "2026-12-08", t: "Hetzner Inference API 免费实验结束", desc: "实验期内免费，OpenAI 兼容接口 inference.hetzner.com/v1，模型 Qwen3.6-35B-A3B-FP8 与 Qwen3.8-27B，262K 上下文；每 key 每分钟限 4M 输入 token / 10 万输出 token / 10 次请求。已停发新 access token，新用户可能无法加入，仅存量用户可用到 12-08。状态：待领取。" },
+        { d: "2026-12-08", t: "Kimi for Science 第一批申请截止", desc: "面向自然科学、工程及交叉学科研究者/团队，入选者最高获 $20,000 Kimi API 额度（约 70 亿 token，仅限模型调用、非现金）；需以机构邮箱、研究背景与项目方案申请。" },
         { d: "2026-12-15", t: "packet.ai Token Factory 免费结束", desc: "12 月 16 日 00:00 UTC 起按量计费，免费额度请在此前用完。" },
-        { d: "2026-12-15", t: "硅基流动 Xing4.1-Preview 免费结束", desc: "新增的第 15 个免费模型，免费期至 12 月 15 日。" },
+        { d: "2026-12-15", t: "硅基流动 Xing4.1-Preview 免费结束", desc: "免费期至 12 月 15 日，12-16 至 12-20 享限时 2 折。" },
         { d: "2026-12-21", t: "百度千帆双十二首购五折结束", desc: "双十二首购五折活动于 12 月 21 日结束。" },
+        { d: "2026-12-24", t: "智谱 GLM-5.3-Flash 抵扣减半活动结束", desc: "活动期 2026-11-24 至 2026-12-24（折扣活动，非免费档）。" },
         { d: "2026-12-31", t: "七牛云 Conatus 活动结束", desc: "实名账号每日 1 亿 Token，活动期至 12 月 31 日 23:59。" },
         { d: "2026-12-31", t: "腾讯云 TokenHub 新人包到期", desc: "新人包额度截止 12 月 31 日。" },
         { d: "2026-12-31", t: "硅基流动 ¥16 代金券领取截止", desc: "代金券需在 12 月 31 日前领取。" },
