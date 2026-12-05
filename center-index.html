@@ -82,12 +82,16 @@ h1, h2, h3, .aa-display {
   letter-spacing: -0.02em;
 }
 .mono, code, .aa-mono {
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.aa-num {
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .aa-micro {
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
 }
 a { color: var(--aa-teal); }
 ::selection { background: var(--aa-vermilion); color: var(--aa-popover); }
@@ -107,7 +111,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aa-telemetry .aa-brand .aa-sub { color: var(--aa-muted); }
 .aa-telemetry .aa-status {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 12px; color: var(--aa-muted); text-align: right;
 }
 .aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
@@ -116,8 +121,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .palette button {
   min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--aa-hairline); background: transparent; color: var(--aa-muted);
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
-  font-size: 11px; letter-spacing: 0.08em; cursor: pointer; margin: 0;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
+  font-size: 12px; letter-spacing: 0.06em; cursor: pointer; margin: 0;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .palette button:hover { color: var(--aa-ink); border-color: var(--aa-ink); }
@@ -134,11 +139,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aa-rail a {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 12px; border-radius: 3px; color: var(--aa-ink); text-decoration: none;
-  font-size: 13px; font-weight: 500; border: 1px solid transparent;
+  font-size: 14px; font-weight: 500; border: 1px solid transparent;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
   min-height: 44px;
 }
-.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
+.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
 .aa-rail a:hover { border-color: var(--aa-hairline); background: var(--aa-card); }
 .aa-rail a.aa-active {
   background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal);
@@ -178,7 +183,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--aa-btn-bg); color: var(--aa-btn-ink);
   border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion);
-  border-radius: 3px; padding: 6px 14px; font-size: 13px; font-weight: 500;
+  border-radius: 3px; padding: 6px 14px; font-size: 14px; font-weight: 500;
   cursor: pointer; margin: 2px;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -232,14 +237,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aa-console-main { max-width: 860px; margin: 0 auto; padding: 16px; }
 .aa-brief {
   display: flex; align-items: center; gap: 12px; background: var(--aa-charcoal); color: var(--aa-canvas);
-  border-radius: 3px; padding: 10px 14px; font-size: 13px; line-height: 1.55; margin-bottom: 16px;
+  border-radius: 3px; padding: 10px 14px; font-size: 14px; line-height: 1.55; margin-bottom: 16px;
 }
 .aa-brief::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--aa-vermilion); }
 .aa-brief .aa-micro { color: var(--aa-canvas); opacity: 0.65; flex: none; }
 section { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 16px; margin-bottom: 16px; scroll-margin-top: 56px; }
 section > h2 { margin: 0 0 12px; font-size: 16px; font-weight: 700; border-left: 4px solid var(--aa-vermilion); padding-left: 10px; }
 h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 700; }
-button { background: var(--aa-btn-bg); color: var(--aa-btn-ink); border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 500; margin: 2px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+button { background: var(--aa-btn-bg); color: var(--aa-btn-ink); border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 6px 14px; cursor: pointer; font-size: 14px; font-weight: 500; margin: 2px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
 button:hover { opacity: 0.92; }
 button:active { transform: translateY(1px); }
 button.secondary { background: transparent; color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-bottom: 3px solid var(--aa-hairline); }
@@ -255,29 +260,42 @@ textarea { min-height: 80px; resize: vertical; }
 .keyitem::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
 .muted { color: var(--aa-muted); font-size: 12px; }
 .ok { color: var(--aa-teal); } .bad { color: var(--aa-vermilion); }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { border-bottom: 1px solid var(--aa-hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
-th { background: var(--aa-well); font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aa-muted); }
+th { background: var(--aa-well); font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--aa-muted); }
 #chatAnswer { white-space: pre-wrap; background: var(--aa-well); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-teal); border-radius: 3px; padding: 10px; min-height: 60px; margin-top: 10px; }
-#chatMeta { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
-.tag { display: inline-block; background: var(--aa-well); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-radius: 2px; padding: 0 6px; font-size: 12px; margin-right: 4px; font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; }
-#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--aa-popover); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-top: 3px solid var(--aa-vermilion); border-radius: 4px; padding: 8px 16px; display: none; z-index: 99; max-width: 90vw; font-size: 13px; }
+#chatMeta { font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--aa-muted); }
+.tag { display: inline-block; background: var(--aa-well); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-radius: 2px; padding: 0 6px; font-size: 12px; margin-right: 4px; font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--aa-popover); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-top: 3px solid var(--aa-vermilion); border-radius: 4px; padding: 8px 16px; display: none; z-index: 99; max-width: 90vw; font-size: 14px; }
 @media (max-width: 767px) {
   .aa-console-main { padding: 12px; }
   section { padding: 12px; }
 }
 
+/* ---- Quota rings (summary): thin ring, 1px caliper border, no glow ---- */
+.aa-quota-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+.aa-quota-card { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 16px; width: 148px; text-align: center; }
+.aa-quota-name { font-size: 14px; font-weight: 700; margin-top: 8px; }
+.aa-quota-amount { font-size: 12px; color: var(--aa-muted); margin-top: 4px; word-break: break-all; }
+.aa-quota-note { font-size: 12px; color: var(--aa-muted); margin-top: 2px; }
+.aa-ring { display: block; margin: 0 auto; }
+.aa-ring-track { fill: none; stroke: var(--aa-hairline); stroke-width: 6; }
+.aa-ring-val { fill: none; stroke-width: 6; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 40px 40px; }
+.aa-q-ok .aa-ring-val { stroke: var(--aa-teal); }
+.aa-q-low .aa-ring-val { stroke: var(--aa-amber); }
+.aa-q-out .aa-ring-val { stroke: var(--aa-vermilion); }
+.aa-ring-num { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", ui-monospace, monospace; font-size: 16px; font-weight: 700; fill: var(--aa-ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
 <div id="aa-splash" role="dialog" aria-label="开屏">
-  <div class="aa-splash-kicker aa-micro">AD ASTRA // LONE TRAIL</div>
   <div class="aa-splash-beat">T-03</div>
   <div class="aa-splash-bar"><i></i></div>
   <div class="aa-splash-skip aa-micro">ESC / 点击跳过</div>
 </div>
 <header class="aa-telemetry">
-  <div class="aa-brand"><span class="aa-mark">免费 API 统一调用</span><span class="aa-sub aa-micro">AD ASTRA // LONE TRAIL</span></div>
+  <div class="aa-brand"><span class="aa-mark">免费 API 统一调用</span></div>
 <div class="palette" role="group" aria-label="色板切换">
   <button type="button" data-pal="rl-01" aria-pressed="false">RL-01</button>
   <button type="button" data-pal="rl-02" aria-pressed="false">RL-02</button>
@@ -289,8 +307,7 @@ th { background: var(--aa-well); font-family: "JetBrains Mono", "Cascadia Mono",
 </header>
 <div class="aa-shell">
 <nav class="aa-rail" aria-label="控制台导航">
-  <p class="aa-rail-label aa-micro">INDEX // 索引轨</p>
-  <a href="#chatSec">统一聊天控制台</a>
+  <p class="aa-rail-label aa-micro">INDEX</p>
   <a href="#keysSec">密钥管理</a>
   <a href="#catalogSec">免费模型目录</a>
   <a href="#quotaSec">剩余额度</a>
@@ -298,22 +315,12 @@ th { background: var(--aa-well); font-family: "JetBrains Mono", "Cascadia Mono",
   <a href="#gwSec">统一网关</a>
 </nav>
 <main class="aa-archive aa-console-main">
-<div class="aa-brief"><span class="aa-micro">BRIEF</span><span>多家免费大模型 API 统一成一个接口:一个统一模型名,自动切换提供商,失败自动换下一个。</span></div>
+<div class="aa-brief"><span class="aa-micro">BRIEF</span><span>一个统一模型名，自动切换提供商，失败自动换下一个。</span></div>
 
-<section id="chatSec">
-  <h2>统一聊天控制台</h2>
-  <div class="row">
-    <select id="chatModel"></select>
-    <span class="narrow"><button id="chatSend">发送</button></span>
-  </div>
-  <div style="margin-top:8px"><textarea id="chatInput" placeholder="输入问题,例如:你好,请介绍一下你自己"></textarea></div>
-  <div id="chatMeta" class="muted"></div>
-  <div id="chatAnswer">回答会显示在这里。</div>
-</section>
 
 <section id="keysSec">
   <h2>密钥管理</h2>
-  <p class="muted">密钥只保存在本机数据库里,不会上传。粘贴时会自动去掉全部空格(硅基流动密钥带空格会导致校验失败,已修复)。</p>
+  <p class="muted">密钥只保存在本机数据库里，不会上传；粘贴时自动去掉全部空格。</p>
   <div id="providers"></div>
 </section>
 
@@ -336,12 +343,12 @@ th { background: var(--aa-well); font-family: "JetBrains Mono", "Cascadia Mono",
 <section id="gwSec">
   <h2>统一网关</h2>
   <p><b>网关已直接内置在本应用里，不用下载任何包。</b>外部工具（Cherry Studio、Claude Code 等）可直接调用本服务：</p>
-  <p>直连地址：<span class="mono">http://飞牛IP:18080/v1</span><br>
+  <p>直连地址：<span class="aa-num">http://飞牛IP:18080/v1</span><br>
      经飞牛网关：<span class="mono">/app/mian-fei-api-zhong-xin/v1</span><br>
      API Key：本页显示的统一总 key<br>
      模型名：统一模型名，例如 <span class="mono">groq-gpt-oss-120b</span>。</p>
   <div class="row">
-    <span class="mono" id="masterMasked">加载中…</span>
+    <span class="aa-num" id="masterMasked">加载中…</span>
     <span class="narrow">
       <button id="mkShow">显示</button>
       <button id="mkCopy" class="secondary">复制</button>
@@ -400,12 +407,14 @@ async function refresh() {
       </div>
     </div>`).join("");
 
-  // 聊天模型下拉
+  // 聊天模型下拉（面板已移除，仅保留兼容：元素不存在时跳过）
   const sel = document.getElementById("chatModel");
-  const cur = sel.value;
-  sel.innerHTML = STATE.routes.map(r =>
-    `<option value="${esc(r.name)}">${esc(r.name)} - ${esc(r.label)}</option>`).join("");
-  if (cur) sel.value = cur;
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = STATE.routes.map(r =>
+      `<option value="${esc(r.name)}">${esc(r.name)} - ${esc(r.label)}</option>`).join("");
+    if (cur) sel.value = cur;
+  }
 
   // 密钥管理, 按 8 个提供商分组
   const prov = document.getElementById("providers");
@@ -444,16 +453,69 @@ async function refresh() {
        <td>${c.route ? `<span class="tag">${esc(c.route)}</span>` : '<span class="muted">—</span>'}</td>
        <td>${esc(c.quota)}</td></tr>`).join("")).join("") + `</table>`;
 
-  // 额度
-  document.getElementById("quota").innerHTML = STATE.quota.length ?
-    `<table><tr><th>提供商</th><th>备注</th><th>范围</th><th>剩余请求</th><th>请求上限</th>
-     <th>剩余 token</th><th>token 上限</th><th>余额</th><th>更新时间</th></tr>` +
-    STATE.quota.map(q => `<tr><td>${esc(q.provider)}</td><td>${esc(q.label || "")}</td>
-      <td>${esc(q.scope || "")}</td><td>${esc(q.remaining_requests ?? "—")}</td>
-      <td>${esc(q.limit_requests ?? "—")}</td><td>${esc(q.remaining_tokens ?? "—")}</td>
-      <td>${esc(q.limit_tokens ?? "—")}</td><td>${esc(q.balance ?? "—")}</td>
-      <td>${esc(q.updated_at || "")}</td></tr>`).join("") + `</table>`
-    : `<p class="muted">暂无额度快照,发一次聊天后会自动记录。</p>`;
+  // 额度 — 汇总式圆环：剩余百分比取自快照（优先 token，其次请求）；无总量不画百分比
+  (function () {
+    var el = document.getElementById("quota");
+    function num(v) {
+      if (v == null || v === "") return null;
+      var n = Number(v);
+      return isFinite(n) ? n : null;
+    }
+    function fmt(n) { return n.toLocaleString("en-US"); }
+    function pctOf(q) {
+      var rt = num(q.remaining_tokens), lt = num(q.limit_tokens);
+      if (rt != null && lt != null && lt > 0) return rt / lt * 100;
+      var rr = num(q.remaining_requests), lr = num(q.limit_requests);
+      if (rr != null && lr != null && lr > 0) return rr / lr * 100;
+      return null;
+    }
+    function remainText(q, pct) {
+      var parts = [];
+      var rt = num(q.remaining_tokens), rr = num(q.remaining_requests);
+      if (pct != null) {
+        if (rt != null && num(q.limit_tokens) != null) parts.push("剩余 " + fmt(rt) + " token");
+        else if (rr != null) parts.push("剩余 " + fmt(rr) + " 请求");
+      } else {
+        if (rt != null) parts.push("剩余 token " + fmt(rt));
+        if (rr != null) parts.push("剩余请求 " + fmt(rr));
+      }
+      if (q.balance != null && q.balance !== "") parts.push("余额 " + q.balance);
+      if (q.label) parts.push(q.label);
+      return parts.join(" · ") || "—";
+    }
+    if (!STATE.quota.length) {
+      el.innerHTML = `<p class="muted">暂无额度快照，调用一次后会自动记录。</p>`;
+      return;
+    }
+    var items = STATE.quota.map(function (q) { return { q: q, pct: pctOf(q) }; });
+    items.sort(function (a, b) {
+      if (a.pct == null && b.pct == null) return 0;
+      if (a.pct == null) return 1;
+      if (b.pct == null) return -1;
+      return b.pct - a.pct;
+    });
+    var C = (2 * Math.PI * 34).toFixed(1);
+    el.innerHTML = `<div class="aa-quota-grid">` + items.map(function (it) {
+      var q = it.q, pct = it.pct;
+      if (pct == null) {
+        return `<div class="aa-quota-card"><div class="aa-quota-name">${esc(q.provider)}</div>`
+          + `<div class="aa-quota-amount">${esc(remainText(q, null))}</div>`
+          + `<div class="aa-quota-note">无总量数据</div></div>`;
+      }
+      var p = Math.max(0, Math.min(100, pct));
+      var cls = p >= 50 ? "aa-q-ok" : p >= 10 ? "aa-q-low" : "aa-q-out";
+      var dash = (p / 100 * Number(C)).toFixed(1);
+      return `<div class="aa-quota-card ${cls}">`
+        + `<svg class="aa-ring" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="${esc(q.provider)} 剩余 ${p.toFixed(0)}%">`
+        + `<circle cx="40" cy="40" r="34" class="aa-ring-track" />`
+        + `<circle cx="40" cy="40" r="34" class="aa-ring-val" stroke-dasharray="${dash} ${C}" />`
+        + `<text x="40" y="45" class="aa-ring-num">${p.toFixed(0)}%</text></svg>`
+        + `<div class="aa-quota-name">${esc(q.provider)}</div>`
+        + `<div class="aa-quota-amount">${esc(remainText(q, pct))}</div>`
+        + (q.updated_at ? `<div class="aa-quota-note">${esc(q.updated_at)}</div>` : "")
+        + `</div>`;
+    }).join("") + `</div>`;
+  })();
 
   // 调用记录
   document.getElementById("logs").innerHTML = STATE.logs.length ?
@@ -508,7 +570,8 @@ async function refreshQuota(id, btn) {
   await refresh();
 }
 
-document.getElementById("chatSend").addEventListener("click", async () => {
+var chatSendBtn = document.getElementById("chatSend");
+if (chatSendBtn) chatSendBtn.addEventListener("click", async () => {
   const model = document.getElementById("chatModel").value;
   const text = document.getElementById("chatInput").value.trim();
   if (!text) { toast("请先输入问题"); return; }
