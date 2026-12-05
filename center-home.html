@@ -82,12 +82,16 @@ h1, h2, h3, .aa-display {
   letter-spacing: -0.02em;
 }
 .mono, code, .aa-mono {
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.aa-num {
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .aa-micro {
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
 }
 a { color: var(--aa-teal); }
 ::selection { background: var(--aa-vermilion); color: var(--aa-popover); }
@@ -107,7 +111,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aa-telemetry .aa-brand .aa-sub { color: var(--aa-muted); }
 .aa-telemetry .aa-status {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 12px; color: var(--aa-muted); text-align: right;
 }
 .aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
@@ -116,8 +121,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .palette button {
   min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--aa-hairline); background: transparent; color: var(--aa-muted);
-  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
-  font-size: 11px; letter-spacing: 0.08em; cursor: pointer; margin: 0;
+  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
+  font-size: 12px; letter-spacing: 0.06em; cursor: pointer; margin: 0;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .palette button:hover { color: var(--aa-ink); border-color: var(--aa-ink); }
@@ -134,11 +139,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aa-rail a {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 12px; border-radius: 3px; color: var(--aa-ink); text-decoration: none;
-  font-size: 13px; font-weight: 500; border: 1px solid transparent;
+  font-size: 14px; font-weight: 500; border: 1px solid transparent;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
   min-height: 44px;
 }
-.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
+.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
 .aa-rail a:hover { border-color: var(--aa-hairline); background: var(--aa-card); }
 .aa-rail a.aa-active {
   background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal);
@@ -178,7 +183,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--aa-btn-bg); color: var(--aa-btn-ink);
   border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion);
-  border-radius: 3px; padding: 6px 14px; font-size: 13px; font-weight: 500;
+  border-radius: 3px; padding: 6px 14px; font-size: 14px; font-weight: 500;
   cursor: pointer; margin: 2px;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -249,17 +254,17 @@ iframe.active { display: block; }
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; }
 main { flex: 1; min-height: 0; }
+
 </style>
 </head>
 <body>
 <div id="aa-splash" role="dialog" aria-label="开屏">
-  <div class="aa-splash-kicker aa-micro">AD ASTRA // LONE TRAIL</div>
   <div class="aa-splash-beat">T-03</div>
   <div class="aa-splash-bar"><i></i></div>
   <div class="aa-splash-skip aa-micro">ESC / 点击跳过</div>
 </div>
 <header class="aa-telemetry">
-  <div class="aa-brand"><span class="aa-mark">免费 API 中心</span><span class="aa-sub aa-micro">AD ASTRA // LONE TRAIL</span></div>
+  <div class="aa-brand"><span class="aa-mark">免费 API 中心</span></div>
   <div class="palette" role="group" aria-label="色板切换">
     <button type="button" data-pal="rl-01" aria-pressed="false">RL-01</button>
     <button type="button" data-pal="rl-02" aria-pressed="false">RL-02</button>
