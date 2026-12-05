@@ -116,6 +116,29 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 12px; color: var(--aa-muted); text-align: right;
 }
 .aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
+/* ---- 手动同步: 轨道徽章按钮 + 失败提醒条 ---- */
+.aa-telemetry .aa-sync { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.aa-telemetry .aa-sync .aa-status { flex: 1; }
+.aa-sync-btn {
+  flex: none; min-height: 24px; height: 24px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--aa-charcoal); background: var(--aa-charcoal); color: var(--aa-canvas);
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 12px; letter-spacing: 0.06em; cursor: pointer; white-space: nowrap; margin: 0;
+}
+.aa-sync-btn:hover { opacity: 0.92; }
+.aa-sync-btn:disabled { opacity: 0.5; cursor: default; }
+.aa-sync-alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--aa-card); border-bottom: 1px solid var(--aa-hairline);
+  border-left: 4px solid var(--aa-vermilion);
+  color: var(--aa-ink); font-size: 12px; line-height: 1.6; padding: 10px 12px;
+}
+.aa-sync-alert b { color: var(--aa-vermilion); }
+.aa-sync-alert button {
+  flex: none; min-height: 24px; height: 24px; width: 24px; padding: 0; margin: 0;
+  border: 1px solid var(--aa-hairline); border-radius: 3px; background: transparent;
+  color: var(--aa-muted); cursor: pointer;
+}
 /* Palette switcher: 999px track badges */
 .palette { display: flex; align-items: center; gap: 4px; flex: none; }
 .palette button {
@@ -226,7 +249,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .aa-rail .aa-rail-label { display: none; }
   .aa-rail a { flex: none; white-space: nowrap; border: 1px solid var(--aa-hairline); }
   .aa-telemetry { flex-wrap: wrap; height: auto; padding: 6px 12px; row-gap: 6px; }
-  .aa-telemetry .aa-status { order: 3; flex-basis: 100%; text-align: left; }
+  .aa-telemetry .aa-sync { order: 3; flex-basis: 100%; }
+  .aa-telemetry .aa-status { text-align: left; }
   #aa-splash .aa-splash-beat { font-size: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -272,8 +296,15 @@ main { flex: 1; min-height: 0; }
     <button type="button" data-pal="rl-04" aria-pressed="false">RL-04</button>
     <button type="button" data-pal="auto" aria-pressed="true">AUTO</button>
   </div>
-  <div id="syncStatus" class="aa-status">同步：加载中…</div>
+  <div class="aa-sync">
+    <div id="syncStatus" class="aa-status">同步：加载中…</div>
+    <button id="syncNowBtn" class="aa-sync-btn" type="button">手动同步</button>
+  </div>
 </header>
+<div id="syncAlert" class="aa-sync-alert" style="display:none">
+  <span id="syncAlertText"></span>
+  <button type="button" id="syncAlertClose" aria-label="关闭">×</button>
+</div>
 <div class="aa-tabs">
   <button id="tabBoard" class="active">免费额度看板</button>
   <button id="tabConsole">统一调用控制台</button>
@@ -292,6 +323,60 @@ function show(which) {
 document.getElementById("tabBoard").addEventListener("click", () => show("board"));
 document.getElementById("tabConsole").addEventListener("click", () => show("console"));
 
+
+/* ---- 手动同步 (manual sync) ----
+   v1.0.4 没有触发服务器同步的接口, 手动同步在浏览器里直接向
+   raw / jsDelivr 拉取上游文件并校验。成功后立即把最新内容用到
+   当前页面; 服务器副本仍由 5 分钟自动同步更新。两个来源都失败时
+   明确提醒并保留旧内容, 全程不接触任何密钥。 */
+var SYNC_UPSTREAM = [
+  { key: "raw", label: "raw", base: "https://raw.githubusercontent.com/ttksdhz/free-quota-board/main/" },
+  { key: "jsdelivr", label: "jsDelivr", base: "https://cdn.jsdelivr.net/gh/ttksdhz/free-quota-board@main/" }
+];
+var manualSyncNote = "";
+function syncViaLabel(via) { return via === "jsdelivr" ? "jsDelivr" : via === "raw" ? "raw" : (via || ""); }
+function syncNowTime() {
+  var d = new Date();
+  return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+function lastSuccessInfo(s) {
+  if (!s || !s.files) return "";
+  var latest = null, via = null;
+  Object.keys(s.files).forEach(function (n) {
+    var f = s.files[n];
+    if (f.last_success && (!latest || f.last_success > latest)) { latest = f.last_success; via = f.via; }
+  });
+  if (!latest) return "（上次成功：无，当前为包内旧版）";
+  var next = s.next_cycle ? "，下次自动同步 " + s.next_cycle.slice(11) : "";
+  return "（上次成功：" + latest + " via " + syncViaLabel(via) + next + "）";
+}
+async function fetchUpstream(file, timeoutMs) {
+  var errors = [];
+  for (var i = 0; i < SYNC_UPSTREAM.length; i++) {
+    var src = SYNC_UPSTREAM[i];
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, timeoutMs || 15000);
+    try {
+      var r = await fetch(src.base + file, { signal: ctl.signal });
+      clearTimeout(timer);
+      if (!r.ok) { errors.push(src.label + ": HTTP " + r.status); continue; }
+      var text = await r.text();
+      return { text: text, via: src.key };
+    } catch (e) {
+      clearTimeout(timer);
+      errors.push(src.label + ": " + (e && e.name === "AbortError" ? "连接超时" : "无法连接"));
+    }
+  }
+  return { text: null, via: null, errors: errors };
+}
+function showSyncAlert(html) {
+  var box = document.getElementById("syncAlert");
+  var txt = document.getElementById("syncAlertText");
+  if (!box || !txt) return;
+  txt.innerHTML = html;
+  box.style.display = "flex";
+}
+
 async function refreshSyncStatus() {
   const el = document.getElementById("syncStatus");
   if (!el) return;
@@ -308,23 +393,54 @@ async function refreshSyncStatus() {
       }
     }
     if (failed.length) {
-      el.textContent = "上次同步失败：" + failed.join("；");
+      el.textContent = "上次同步失败：" + failed.join("；") + manualSyncNote;
       el.classList.add("syncBad");
     } else if (latest) {
       const viaText = latestVia === "jsdelivr" ? "jsDelivr"
         : latestVia === "raw" ? "raw" : "包内旧版";
       const next = s.next_cycle ? " · 下次 " + s.next_cycle.slice(11) : "";
-      el.textContent = "同步：" + latest + " via " + viaText + next;
+      el.textContent = "同步：" + latest + " via " + viaText + next + manualSyncNote;
       el.classList.remove("syncBad");
     } else {
-      el.textContent = "同步：尚未同步（包内旧版）";
+      el.textContent = "同步：尚未同步（包内旧版）" + manualSyncNote;
       el.classList.remove("syncBad");
     }
   } catch (e) {
-    el.textContent = "同步状态获取失败";
+    el.textContent = "同步状态获取失败" + manualSyncNote;
     el.classList.add("syncBad");
   }
 }
+
+function looksLikeBoardHtml(t) {
+  if (!t || t.length <= 1024) return false;
+  var h = t.replace(/^\uFEFF/, "").trimStart().toLowerCase();
+  return h.indexOf("<!doctype html>") === 0;
+}
+async function manualSync() {
+  var btn = document.getElementById("syncNowBtn");
+  if (!btn || btn.disabled) return;
+  btn.disabled = true; btn.textContent = "同步中…";
+  document.getElementById("syncAlert").style.display = "none";
+  var status = null;
+  try { status = await (await fetch("api/sync-status")).json(); } catch (e) {}
+  var res = await fetchUpstream("board.html", 15000);
+  btn.disabled = false; btn.textContent = "手动同步";
+  if (!res.text || !looksLikeBoardHtml(res.text)) {
+    manualSyncNote = "";
+    showSyncAlert("<b>手动同步失败：raw 与 jsDelivr 两个来源均未成功。</b>" +
+      "当前看板仍是上次成功同步的内容" + lastSuccessInfo(status) +
+      "服务器将在下次自动同步重试。");
+    refreshSyncStatus();
+    return;
+  }
+  document.getElementById("frameBoard").srcdoc = res.text;
+  manualSyncNote = " · 手动同步 " + syncNowTime() + " via " + syncViaLabel(res.via) + " · 看板已更新为最新";
+  refreshSyncStatus();
+}
+document.getElementById("syncNowBtn").addEventListener("click", manualSync);
+document.getElementById("syncAlertClose").addEventListener("click", function () {
+  document.getElementById("syncAlert").style.display = "none";
+});
 refreshSyncStatus();
 setInterval(refreshSyncStatus, 60000);
 </script>
