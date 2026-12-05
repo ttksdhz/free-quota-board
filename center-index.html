@@ -1,60 +1,304 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-palette="rl-01">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>免费 API 统一调用</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         background: #f4f6f8; color: #222; font-size: 14px; line-height: 1.6; }
-  header { background: #1565d8; color: #fff; padding: 16px 20px; }
-  header h1 { margin: 0; font-size: 20px; }
-  header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
-  #syncStatus { font-size: 12px; opacity: .85; margin-top: 6px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #syncStatus.syncBad { color: #ffb4ab; font-weight: bold; opacity: 1; }
-  main { max-width: 1080px; margin: 0 auto; padding: 16px; }
-  section { background: #fff; border: 1px solid #e3e6ea; border-radius: 8px;
-            padding: 16px; margin-bottom: 16px; }
-  h2 { margin: 0 0 12px; font-size: 16px; }
-  h3 { margin: 14px 0 6px; font-size: 14px; }
-  button { background: #1565d8; color: #fff; border: none; border-radius: 6px;
-           padding: 6px 12px; cursor: pointer; font-size: 13px; margin: 2px; }
-  button.secondary { background: #e8edf2; color: #222; }
-  button.danger { background: #d93025; }
-  button:disabled { opacity: .5; cursor: default; }
-  input, select, textarea { border: 1px solid #cfd6dd; border-radius: 6px;
-           padding: 7px 9px; font-size: 14px; width: 100%; }
-  textarea { min-height: 80px; resize: vertical; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .row > * { flex: 1; min-width: 120px; }
-  .row .narrow { flex: 0 0 auto; min-width: 0; }
-  .keyitem { border: 1px solid #e3e6ea; border-radius: 6px; padding: 8px 10px;
-             margin: 6px 0; background: #fafbfc; }
-  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  .muted { color: #666; font-size: 12px; }
-  .ok { color: #137333; } .bad { color: #d93025; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left;
-           vertical-align: top; }
-  th { background: #f7f9fb; }
-  #chatAnswer { white-space: pre-wrap; background: #f7f9fb; border: 1px solid #e3e6ea;
-                border-radius: 6px; padding: 10px; min-height: 60px; margin-top: 10px; }
-  .tag { display: inline-block; background: #e3f0ff; color: #1565d8;
-         border-radius: 4px; padding: 0 6px; font-size: 12px; margin-right: 4px; }
-  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-           background: #222; color: #fff; padding: 8px 16px; border-radius: 6px;
-           display: none; z-index: 99; max-width: 90vw; }
+/* ==========================================================================
+   AD ASTRA // LONE TRAIL — shared design tokens (inlined identically in
+   board.html, center-home.html, center-index.html)
+   Source: .stitch/DESIGN.md — NASA-Punk + Dieter Rams cassette futurism.
+   Default RL-01 Lunar White. Palettes switch at runtime via
+   html[data-palette]. No emoji, no Inter, no pure black, no neon glow,
+   no rainbow gradients, no chat bubbles.
+   ========================================================================== */
+
+/* ---- Palette tokens ---- */
+html[data-palette="rl-01"] {
+  color-scheme: light;
+  --aa-canvas: #F3F1E8; --aa-well: #EAE7DC; --aa-rail: #E6E3D8;
+  --aa-card: #FAF9F3; --aa-popover: #F8F6EE; --aa-charcoal: #16181C;
+  --aa-ink: #181A1F; --aa-muted: #4B5059; --aa-hairline: #D1CDC0;
+  --aa-vermilion: #B93A32; --aa-amber: #E59A38; --aa-teal: #74B8AE;
+  --aa-btn-bg: #16181C; --aa-btn-ink: #F3F1E8;
+  --aa-grid-24: rgba(24, 26, 31, 0.045); --aa-grid-144: rgba(24, 26, 31, 0.09);
+  --aa-soft-amber: #F3E7CE; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F3DCD8;
+}
+html[data-palette="rl-02"] {
+  color-scheme: dark;
+  --aa-canvas: #111317; --aa-well: #171B21; --aa-rail: #0D0F13;
+  --aa-card: #1B1F26; --aa-popover: #1B1F26; --aa-charcoal: #F4F2EA;
+  --aa-ink: #F4F2EA; --aa-muted: #9AA3AD; --aa-hairline: #2A2F38;
+  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #7EC5BA;
+  --aa-btn-bg: #F4F2EA; --aa-btn-ink: #111317;
+  --aa-grid-24: rgba(244, 242, 234, 0.04); --aa-grid-144: rgba(244, 242, 234, 0.08);
+  --aa-soft-amber: #2E2413; --aa-soft-teal: #16241F; --aa-soft-vermilion: #2E1A17;
+}
+html[data-palette="rl-03"] {
+  color-scheme: light;
+  --aa-canvas: #EEEAE0; --aa-well: #E5DFD2; --aa-rail: #E3DED2;
+  --aa-card: #F7F4EC; --aa-popover: #F8F6EE; --aa-charcoal: #1D1E22;
+  --aa-ink: #1D1E22; --aa-muted: #5A564C; --aa-hairline: #CFC8B8;
+  --aa-vermilion: #C4452B; --aa-amber: #E59A38; --aa-teal: #74B8AE;
+  --aa-btn-bg: #1D1E22; --aa-btn-ink: #EEEAE0;
+  --aa-grid-24: rgba(29, 30, 34, 0.045); --aa-grid-144: rgba(29, 30, 34, 0.09);
+  --aa-soft-amber: #F0E4CB; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F2DAD2;
+}
+html[data-palette="rl-04"] {
+  color-scheme: dark;
+  --aa-canvas: #0E1217; --aa-well: #151B23; --aa-rail: #0B0F14;
+  --aa-card: #171D25; --aa-popover: #171D25; --aa-charcoal: #EDF1F2;
+  --aa-ink: #EDF1F2; --aa-muted: #8A97A3; --aa-hairline: #26303C;
+  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #74B8AE;
+  --aa-btn-bg: #EDF1F2; --aa-btn-ink: #0E1217;
+  --aa-grid-24: rgba(237, 241, 242, 0.04); --aa-grid-144: rgba(237, 241, 242, 0.08);
+  --aa-soft-amber: #2B2314; --aa-soft-teal: #12211F; --aa-soft-vermilion: #2C1815;
+}
+/* Legacy aliases (old variable names keep working) */
+:root {
+  --bg: var(--aa-canvas); --surface: var(--aa-card); --surface-2: var(--aa-well);
+  --ink: var(--aa-ink); --ink-2: var(--aa-muted); --ink-3: var(--aa-muted);
+  --line: var(--aa-hairline); --accent: var(--aa-teal); --accent-soft: var(--aa-soft-teal);
+  --amber: var(--aa-amber); --amber-soft: var(--aa-soft-amber);
+  --red: var(--aa-vermilion); --red-soft: var(--aa-soft-vermilion);
+  --blue: var(--aa-teal); --blue-soft: var(--aa-soft-teal);
+  --idle-soft: var(--aa-well); --radius: 3px;
+}
+
+/* ---- Base ---- */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--aa-canvas); color: var(--aa-ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .aa-display {
+  font-family: "Space Grotesk", "Bahnschrift", "Noto Sans SC", "PingFang SC", sans-serif;
+  letter-spacing: -0.02em;
+}
+.mono, code, .aa-mono {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.aa-micro {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+}
+a { color: var(--aa-teal); }
+::selection { background: var(--aa-vermilion); color: var(--aa-popover); }
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 44px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--aa-vermilion); outline-offset: 2px; }
+
+/* ---- 40px telemetry rail ---- */
+.aa-telemetry {
+  position: sticky; top: 0; z-index: 60; height: 40px; min-height: 40px;
+  display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  background: var(--aa-rail); border-bottom: 1px solid var(--aa-hairline);
+}
+.aa-telemetry .aa-brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.aa-telemetry .aa-brand .aa-mark { font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
+.aa-telemetry .aa-brand .aa-mark::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--aa-vermilion); margin-right: 8px; }
+.aa-telemetry .aa-brand .aa-sub { color: var(--aa-muted); }
+.aa-telemetry .aa-status {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--aa-muted); text-align: right;
+}
+.aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
+/* Palette switcher: 999px track badges */
+.palette { display: flex; align-items: center; gap: 4px; flex: none; }
+.palette button {
+  min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--aa-hairline); background: transparent; color: var(--aa-muted);
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 11px; letter-spacing: 0.08em; cursor: pointer; margin: 0;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.palette button:hover { color: var(--aa-ink); border-color: var(--aa-ink); }
+.palette button[aria-pressed="true"] { background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal); }
+
+/* ---- Cockpit shell: index rail + archive column ---- */
+.aa-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); align-items: start; }
+.aa-rail {
+  position: sticky; top: 40px; max-height: calc(100vh - 40px); overflow-y: auto;
+  background: var(--aa-rail); border-right: 1px solid var(--aa-hairline);
+  padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+}
+.aa-rail .aa-rail-label { color: var(--aa-muted); margin: 0 4px 8px; }
+.aa-rail a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 3px; color: var(--aa-ink); text-decoration: none;
+  font-size: 13px; font-weight: 500; border: 1px solid transparent;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  min-height: 44px;
+}
+.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
+.aa-rail a:hover { border-color: var(--aa-hairline); background: var(--aa-card); }
+.aa-rail a.aa-active {
+  background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal);
+  box-shadow: inset 4px 0 0 0 var(--aa-amber), inset 4px 0 0 0 transparent;
+  position: relative;
+}
+.aa-rail a.aa-active::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+}
+.aa-rail a.aa-active .aa-count { color: var(--aa-canvas); opacity: 0.75; }
+.aa-archive {
+  min-width: 0;
+  background-image:
+    linear-gradient(var(--aa-grid-24) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aa-grid-24) 1px, transparent 1px),
+    linear-gradient(var(--aa-grid-144) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aa-grid-144) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 144px 144px, 144px 144px;
+}
+
+/* ---- Film plates (cards) ---- */
+.aa-plate {
+  position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline);
+  border-radius: 3px; padding: 16px;
+}
+.aa-plate::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+}
+.aa-plate.aa-rail-vermilion::before { background: var(--aa-vermilion); }
+.aa-plate.aa-rail-teal::before { background: var(--aa-teal); }
+.aa-plate.aa-rail-amber::before { background: var(--aa-amber); }
+
+/* ---- Buttons ---- */
+.aa-btn, button.aa-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--aa-btn-bg); color: var(--aa-btn-ink);
+  border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion);
+  border-radius: 3px; padding: 6px 14px; font-size: 13px; font-weight: 500;
+  cursor: pointer; margin: 2px;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aa-btn:hover, button.aa-btn:hover { opacity: 0.92; }
+.aa-btn:active, button.aa-btn:active { transform: translateY(1px); }
+.aa-btn:disabled, button.aa-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- Splash: T-03 -> LIFTOFF, once per session, ESC/click skips ---- */
+#aa-splash {
+  position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+  background: var(--aa-canvas); color: var(--aa-ink); cursor: pointer;
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash.aa-done { opacity: 0; pointer-events: none; }
+#aa-splash .aa-splash-kicker { color: var(--aa-muted); }
+#aa-splash .aa-splash-beat {
+  font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700;
+  font-size: 56px; letter-spacing: -0.02em; line-height: 1;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash.aa-beat .aa-splash-beat { opacity: 0.35; }
+#aa-splash .aa-splash-bar { width: 144px; height: 3px; background: var(--aa-well); overflow: hidden; }
+#aa-splash .aa-splash-bar i {
+  display: block; height: 100%; width: 33.3%;
+  background: linear-gradient(90deg, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash .aa-splash-skip { color: var(--aa-muted); }
+
+/* ---- Responsive + reduced motion ---- */
+@media (max-width: 767px) {
+  .aa-shell { grid-template-columns: 1fr; }
+  .aa-rail {
+    position: static; max-height: none; flex-direction: row; overflow-x: auto;
+    border-right: 0; border-bottom: 1px solid var(--aa-hairline); padding: 8px;
+    scrollbar-width: none;
+  }
+  .aa-rail::-webkit-scrollbar { display: none; }
+  .aa-rail .aa-rail-label { display: none; }
+  .aa-rail a { flex: none; white-space: nowrap; border: 1px solid var(--aa-hairline); }
+  .aa-telemetry { flex-wrap: wrap; height: auto; padding: 6px 12px; row-gap: 6px; }
+  .aa-telemetry .aa-status { order: 3; flex-basis: 100%; text-align: left; }
+  #aa-splash .aa-splash-beat { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---- Console-specific components (IDs / JS untouched) ---- */
+.aa-console-main { max-width: 860px; margin: 0 auto; padding: 16px; }
+.aa-brief {
+  display: flex; align-items: center; gap: 12px; background: var(--aa-charcoal); color: var(--aa-canvas);
+  border-radius: 3px; padding: 10px 14px; font-size: 13px; line-height: 1.55; margin-bottom: 16px;
+}
+.aa-brief::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--aa-vermilion); }
+.aa-brief .aa-micro { color: var(--aa-canvas); opacity: 0.65; flex: none; }
+section { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 16px; margin-bottom: 16px; scroll-margin-top: 56px; }
+section > h2 { margin: 0 0 12px; font-size: 16px; font-weight: 700; border-left: 4px solid var(--aa-vermilion); padding-left: 10px; }
+h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 700; }
+button { background: var(--aa-btn-bg); color: var(--aa-btn-ink); border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 500; margin: 2px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+button:hover { opacity: 0.92; }
+button:active { transform: translateY(1px); }
+button.secondary { background: transparent; color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-bottom: 3px solid var(--aa-hairline); }
+button.danger { background: var(--aa-vermilion); color: var(--aa-popover); border: 1px solid var(--aa-vermilion); border-bottom: 3px solid var(--aa-vermilion); }
+button:disabled { opacity: 0.5; cursor: default; }
+input, select, textarea { border: 1px solid var(--aa-hairline); border-radius: 3px; background: var(--aa-card); padding: 7px 9px; font-size: 14px; width: 100%; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--aa-vermilion); outline-offset: 1px; border-color: var(--aa-vermilion); }
+textarea { min-height: 80px; resize: vertical; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > * { flex: 1; min-width: 120px; }
+.row .narrow { flex: 0 0 auto; min-width: 0; }
+.keyitem { position: relative; border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 8px 10px 8px 14px; margin: 6px 0; background: var(--aa-well); overflow: hidden; }
+.keyitem::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
+.muted { color: var(--aa-muted); font-size: 12px; }
+.ok { color: var(--aa-teal); } .bad { color: var(--aa-vermilion); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { border-bottom: 1px solid var(--aa-hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: var(--aa-well); font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aa-muted); }
+#chatAnswer { white-space: pre-wrap; background: var(--aa-well); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-teal); border-radius: 3px; padding: 10px; min-height: 60px; margin-top: 10px; }
+#chatMeta { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
+.tag { display: inline-block; background: var(--aa-well); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-radius: 2px; padding: 0 6px; font-size: 12px; margin-right: 4px; font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--aa-popover); color: var(--aa-ink); border: 1px solid var(--aa-hairline); border-top: 3px solid var(--aa-vermilion); border-radius: 4px; padding: 8px 16px; display: none; z-index: 99; max-width: 90vw; font-size: 13px; }
+@media (max-width: 767px) {
+  .aa-console-main { padding: 12px; }
+  section { padding: 12px; }
+}
+
 </style>
 </head>
 <body>
-<header>
-  <h1>免费 API 统一调用</h1>
-  <p>多家免费大模型 API 统一成一个接口:一个统一模型名,自动切换提供商,失败自动换下一个。</p>
-  <div id="syncStatus">同步：加载中…</div>
+<div id="aa-splash" role="dialog" aria-label="开屏">
+  <div class="aa-splash-kicker aa-micro">AD ASTRA // LONE TRAIL</div>
+  <div class="aa-splash-beat">T-03</div>
+  <div class="aa-splash-bar"><i></i></div>
+  <div class="aa-splash-skip aa-micro">ESC / 点击跳过</div>
+</div>
+<header class="aa-telemetry">
+  <div class="aa-brand"><span class="aa-mark">免费 API 统一调用</span><span class="aa-sub aa-micro">AD ASTRA // LONE TRAIL</span></div>
+<div class="palette" role="group" aria-label="色板切换">
+  <button type="button" data-pal="rl-01" aria-pressed="false">RL-01</button>
+  <button type="button" data-pal="rl-02" aria-pressed="false">RL-02</button>
+  <button type="button" data-pal="rl-03" aria-pressed="false">RL-03</button>
+  <button type="button" data-pal="rl-04" aria-pressed="false">RL-04</button>
+  <button type="button" data-pal="auto" aria-pressed="true">AUTO</button>
+</div>
+  <div id="syncStatus" class="aa-status">同步：加载中…</div>
 </header>
-<main>
+<div class="aa-shell">
+<nav class="aa-rail" aria-label="控制台导航">
+  <p class="aa-rail-label aa-micro">INDEX // 索引轨</p>
+  <a href="#chatSec">统一聊天控制台</a>
+  <a href="#keysSec">密钥管理</a>
+  <a href="#catalogSec">免费模型目录</a>
+  <a href="#quotaSec">剩余额度</a>
+  <a href="#logsSec">调用记录</a>
+  <a href="#gwSec">统一网关</a>
+</nav>
+<main class="aa-archive aa-console-main">
+<div class="aa-brief"><span class="aa-micro">BRIEF</span><span>多家免费大模型 API 统一成一个接口:一个统一模型名,自动切换提供商,失败自动换下一个。</span></div>
 
 <section id="chatSec">
   <h2>统一聊天控制台</h2>
@@ -110,6 +354,7 @@
 </section>
 
 </main>
+</div>
 <div id="toast"></div>
 <script>
 let STATE = null;
@@ -386,5 +631,80 @@ refresh();
 refreshSyncStatus();
 setInterval(refreshSyncStatus, 60000);
 </script>
+<script>
+/* AD ASTRA // LONE TRAIL — palette switcher + day/night auto + splash (shared) */
+(function () {
+  var root = document.documentElement;
+  var KEY = "aa-palette";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function eff(pal) {
+    if (pal === "auto") return window.matchMedia("(prefers-color-scheme: dark)").matches ? "rl-02" : "rl-01";
+    return pal;
+  }
+  function apply(pal) {
+    root.setAttribute("data-palette", eff(pal));
+    document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-pal") === pal ? "true" : "false");
+    });
+  }
+  var cur = "auto";
+  try { cur = localStorage.getItem(KEY) || "auto"; } catch (e) {}
+  apply(cur);
+  document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      cur = b.getAttribute("data-pal");
+      try { localStorage.setItem(KEY, cur); } catch (e) {}
+      apply(cur);
+    });
+  });
+  try {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+      if (cur === "auto") apply("auto");
+    });
+  } catch (e) {}
+  /* Index rail: open target group, then scroll */
+  document.querySelectorAll(".aa-rail a[href^='#']").forEach(function (a) {
+    a.addEventListener("click", function (ev) {
+      var t = document.querySelector(a.getAttribute("href"));
+      if (!t) return;
+      ev.preventDefault();
+      if (t.tagName === "DETAILS") t.open = true;
+      document.querySelectorAll(".aa-rail a").forEach(function (x) { x.classList.remove("aa-active"); });
+      a.classList.add("aa-active");
+      t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  });
+  /* Splash: T-03 -> T-01 -> LIFTOFF, once per session, ESC/click skips */
+  var sp = document.getElementById("aa-splash");
+  if (!sp) return;
+  var seen = false;
+  try { seen = !!sessionStorage.getItem("aa-splash"); } catch (e) {}
+  if (reduce || seen) { sp.remove(); return; }
+  var beats = ["T-03", "T-01", "LIFTOFF"], i = 0, done = false;
+  var label = sp.querySelector(".aa-splash-beat");
+  var bar = sp.querySelector(".aa-splash-bar i");
+  function finish() {
+    if (done) return;
+    done = true;
+    sp.classList.add("aa-done");
+    try { sessionStorage.setItem("aa-splash", "1"); } catch (e) {}
+    setTimeout(function () { sp.remove(); }, 450);
+  }
+  function next() {
+    if (done) return;
+    if (i >= beats.length) { finish(); return; }
+    label.textContent = beats[i];
+    if (bar) bar.style.transform = "translateX(" + (i * 100) + "%)";
+    sp.classList.add("aa-beat");
+    setTimeout(function () { sp.classList.remove("aa-beat"); }, 420);
+    i++;
+    setTimeout(next, 520);
+  }
+  sp.addEventListener("click", finish);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") finish(); });
+  setTimeout(next, 120);
+})();
+</script>
+
 </body>
 </html>
