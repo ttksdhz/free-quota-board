@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-palette="rl-01">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,166 +8,397 @@
 <title>免费额度追踪看板</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 <style>
-button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+/* ==========================================================================
+   AD ASTRA // LONE TRAIL — shared design tokens (inlined identically in
+   board.html, center-home.html, center-index.html)
+   Source: .stitch/DESIGN.md — NASA-Punk + Dieter Rams cassette futurism.
+   Default RL-01 Lunar White. Palettes switch at runtime via
+   html[data-palette]. No emoji, no Inter, no pure black, no neon glow,
+   no rainbow gradients, no chat bubbles.
+   ========================================================================== */
+
+/* ---- Palette tokens ---- */
+html[data-palette="rl-01"] {
+  color-scheme: light;
+  --aa-canvas: #F3F1E8; --aa-well: #EAE7DC; --aa-rail: #E6E3D8;
+  --aa-card: #FAF9F3; --aa-popover: #F8F6EE; --aa-charcoal: #16181C;
+  --aa-ink: #181A1F; --aa-muted: #4B5059; --aa-hairline: #D1CDC0;
+  --aa-vermilion: #B93A32; --aa-amber: #E59A38; --aa-teal: #74B8AE;
+  --aa-btn-bg: #16181C; --aa-btn-ink: #F3F1E8;
+  --aa-grid-24: rgba(24, 26, 31, 0.045); --aa-grid-144: rgba(24, 26, 31, 0.09);
+  --aa-soft-amber: #F3E7CE; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F3DCD8;
+}
+html[data-palette="rl-02"] {
+  color-scheme: dark;
+  --aa-canvas: #111317; --aa-well: #171B21; --aa-rail: #0D0F13;
+  --aa-card: #1B1F26; --aa-popover: #1B1F26; --aa-charcoal: #F4F2EA;
+  --aa-ink: #F4F2EA; --aa-muted: #9AA3AD; --aa-hairline: #2A2F38;
+  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #7EC5BA;
+  --aa-btn-bg: #F4F2EA; --aa-btn-ink: #111317;
+  --aa-grid-24: rgba(244, 242, 234, 0.04); --aa-grid-144: rgba(244, 242, 234, 0.08);
+  --aa-soft-amber: #2E2413; --aa-soft-teal: #16241F; --aa-soft-vermilion: #2E1A17;
+}
+html[data-palette="rl-03"] {
+  color-scheme: light;
+  --aa-canvas: #EEEAE0; --aa-well: #E5DFD2; --aa-rail: #E3DED2;
+  --aa-card: #F7F4EC; --aa-popover: #F8F6EE; --aa-charcoal: #1D1E22;
+  --aa-ink: #1D1E22; --aa-muted: #5A564C; --aa-hairline: #CFC8B8;
+  --aa-vermilion: #C4452B; --aa-amber: #E59A38; --aa-teal: #74B8AE;
+  --aa-btn-bg: #1D1E22; --aa-btn-ink: #EEEAE0;
+  --aa-grid-24: rgba(29, 30, 34, 0.045); --aa-grid-144: rgba(29, 30, 34, 0.09);
+  --aa-soft-amber: #F0E4CB; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F2DAD2;
+}
+html[data-palette="rl-04"] {
+  color-scheme: dark;
+  --aa-canvas: #0E1217; --aa-well: #151B23; --aa-rail: #0B0F14;
+  --aa-card: #171D25; --aa-popover: #171D25; --aa-charcoal: #EDF1F2;
+  --aa-ink: #EDF1F2; --aa-muted: #8A97A3; --aa-hairline: #26303C;
+  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #74B8AE;
+  --aa-btn-bg: #EDF1F2; --aa-btn-ink: #0E1217;
+  --aa-grid-24: rgba(237, 241, 242, 0.04); --aa-grid-144: rgba(237, 241, 242, 0.08);
+  --aa-soft-amber: #2B2314; --aa-soft-teal: #12211F; --aa-soft-vermilion: #2C1815;
+}
+/* Legacy aliases (old variable names keep working) */
 :root {
-  --bg: #f4f6f4; --surface: #ffffff; --surface-2: #ecefec;
-  --ink: #16211a; --ink-2: #4c5a51; --ink-3: #7d8a81; --line: #dde3dd;
-  --accent: #0c7a4b; --accent-soft: #e2f2e9;
-  --amber: #a35b06; --amber-soft: #fdf0dc;
-  --red: #b3372c; --red-soft: #fbe7e3;
-  --blue: #2563eb; --blue-soft: #e4ebfd;
-  --idle-soft: #ecefec;
-  --radius: 10px; color-scheme: light dark;
+  --bg: var(--aa-canvas); --surface: var(--aa-card); --surface-2: var(--aa-well);
+  --ink: var(--aa-ink); --ink-2: var(--aa-muted); --ink-3: var(--aa-muted);
+  --line: var(--aa-hairline); --accent: var(--aa-teal); --accent-soft: var(--aa-soft-teal);
+  --amber: var(--aa-amber); --amber-soft: var(--aa-soft-amber);
+  --red: var(--aa-vermilion); --red-soft: var(--aa-soft-vermilion);
+  --blue: var(--aa-teal); --blue-soft: var(--aa-soft-teal);
+  --idle-soft: var(--aa-well); --radius: 3px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e130f; --surface: #171e18; --surface-2: #1f2921;
-    --ink: #e7ede8; --ink-2: #a9b8ad; --ink-3: #77867b; --line: #2a352c;
-    --accent: #3ecf8e; --accent-soft: #123527;
-    --amber: #f0b35c; --amber-soft: #3a2a10;
-    --red: #ff8a7a; --red-soft: #3d1d18;
-    --blue: #8fb0ff; --blue-soft: #1d2c52;
-    --idle-soft: #1f2921;
-  }
-}
+
+/* ---- Base ---- */
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--ink); font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-.mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
-.app { max-width: 1060px; margin: 0 auto; padding: 24px 20px 48px; }
+body {
+  background: var(--aa-canvas); color: var(--aa-ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .aa-display {
+  font-family: "Space Grotesk", "Bahnschrift", "Noto Sans SC", "PingFang SC", sans-serif;
+  letter-spacing: -0.02em;
+}
+.mono, code, .aa-mono {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.aa-micro {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+}
+a { color: var(--aa-teal); }
+::selection { background: var(--aa-vermilion); color: var(--aa-popover); }
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 44px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--aa-vermilion); outline-offset: 2px; }
+
+/* ---- 40px telemetry rail ---- */
+.aa-telemetry {
+  position: sticky; top: 0; z-index: 60; height: 40px; min-height: 40px;
+  display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  background: var(--aa-rail); border-bottom: 1px solid var(--aa-hairline);
+}
+.aa-telemetry .aa-brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.aa-telemetry .aa-brand .aa-mark { font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
+.aa-telemetry .aa-brand .aa-mark::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--aa-vermilion); margin-right: 8px; }
+.aa-telemetry .aa-brand .aa-sub { color: var(--aa-muted); }
+.aa-telemetry .aa-status {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--aa-muted); text-align: right;
+}
+.aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
+/* Palette switcher: 999px track badges */
+.palette { display: flex; align-items: center; gap: 4px; flex: none; }
+.palette button {
+  min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--aa-hairline); background: transparent; color: var(--aa-muted);
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 11px; letter-spacing: 0.08em; cursor: pointer; margin: 0;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.palette button:hover { color: var(--aa-ink); border-color: var(--aa-ink); }
+.palette button[aria-pressed="true"] { background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal); }
+
+/* ---- Cockpit shell: index rail + archive column ---- */
+.aa-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); align-items: start; }
+.aa-rail {
+  position: sticky; top: 40px; max-height: calc(100vh - 40px); overflow-y: auto;
+  background: var(--aa-rail); border-right: 1px solid var(--aa-hairline);
+  padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+}
+.aa-rail .aa-rail-label { color: var(--aa-muted); margin: 0 4px 8px; }
+.aa-rail a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 3px; color: var(--aa-ink); text-decoration: none;
+  font-size: 13px; font-weight: 500; border: 1px solid transparent;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  min-height: 44px;
+}
+.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
+.aa-rail a:hover { border-color: var(--aa-hairline); background: var(--aa-card); }
+.aa-rail a.aa-active {
+  background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal);
+  box-shadow: inset 4px 0 0 0 var(--aa-amber), inset 4px 0 0 0 transparent;
+  position: relative;
+}
+.aa-rail a.aa-active::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+}
+.aa-rail a.aa-active .aa-count { color: var(--aa-canvas); opacity: 0.75; }
+.aa-archive {
+  min-width: 0;
+  background-image:
+    linear-gradient(var(--aa-grid-24) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aa-grid-24) 1px, transparent 1px),
+    linear-gradient(var(--aa-grid-144) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aa-grid-144) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 144px 144px, 144px 144px;
+}
+
+/* ---- Film plates (cards) ---- */
+.aa-plate {
+  position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline);
+  border-radius: 3px; padding: 16px;
+}
+.aa-plate::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+}
+.aa-plate.aa-rail-vermilion::before { background: var(--aa-vermilion); }
+.aa-plate.aa-rail-teal::before { background: var(--aa-teal); }
+.aa-plate.aa-rail-amber::before { background: var(--aa-amber); }
+
+/* ---- Buttons ---- */
+.aa-btn, button.aa-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--aa-btn-bg); color: var(--aa-btn-ink);
+  border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion);
+  border-radius: 3px; padding: 6px 14px; font-size: 13px; font-weight: 500;
+  cursor: pointer; margin: 2px;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aa-btn:hover, button.aa-btn:hover { opacity: 0.92; }
+.aa-btn:active, button.aa-btn:active { transform: translateY(1px); }
+.aa-btn:disabled, button.aa-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- Splash: T-03 -> LIFTOFF, once per session, ESC/click skips ---- */
+#aa-splash {
+  position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+  background: var(--aa-canvas); color: var(--aa-ink); cursor: pointer;
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash.aa-done { opacity: 0; pointer-events: none; }
+#aa-splash .aa-splash-kicker { color: var(--aa-muted); }
+#aa-splash .aa-splash-beat {
+  font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700;
+  font-size: 56px; letter-spacing: -0.02em; line-height: 1;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash.aa-beat .aa-splash-beat { opacity: 0.35; }
+#aa-splash .aa-splash-bar { width: 144px; height: 3px; background: var(--aa-well); overflow: hidden; }
+#aa-splash .aa-splash-bar i {
+  display: block; height: 100%; width: 33.3%;
+  background: linear-gradient(90deg, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#aa-splash .aa-splash-skip { color: var(--aa-muted); }
+
+/* ---- Responsive + reduced motion ---- */
+@media (max-width: 767px) {
+  .aa-shell { grid-template-columns: 1fr; }
+  .aa-rail {
+    position: static; max-height: none; flex-direction: row; overflow-x: auto;
+    border-right: 0; border-bottom: 1px solid var(--aa-hairline); padding: 8px;
+    scrollbar-width: none;
+  }
+  .aa-rail::-webkit-scrollbar { display: none; }
+  .aa-rail .aa-rail-label { display: none; }
+  .aa-rail a { flex: none; white-space: nowrap; border: 1px solid var(--aa-hairline); }
+  .aa-telemetry { flex-wrap: wrap; height: auto; padding: 6px 12px; row-gap: 6px; }
+  .aa-telemetry .aa-status { order: 3; flex-basis: 100%; text-align: left; }
+  #aa-splash .aa-splash-beat { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---- Board-specific components (class names unchanged from generator) ---- */
+.app { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; }
-.page-head h1 { font-size: 22px; font-weight: 900; margin: 0; line-height: 1.2; }
-.asof { color: var(--ink-3); font-size: 12px; }
-.asof b { color: var(--ink); }
+.page-head h1 { font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2; border-left: 4px solid var(--aa-vermilion); padding-left: 10px; }
+.asof { color: var(--aa-muted); font-size: 12px; }
+.asof b { color: var(--aa-ink); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stat { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 14px 16px; overflow: hidden; }
+.stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
 .stat .num { font-size: 24px; font-weight: 700; line-height: 1; }
-.stat .lbl { color: var(--ink-2); font-size: 12px; margin-top: 5px; }
-.stat.warn .num { color: var(--amber); }
-.stat.good .num { color: var(--accent); }
+.stat .lbl { color: var(--aa-muted); font-size: 12px; margin-top: 5px; }
+.stat.warn .num { color: var(--aa-amber); }
+.stat.good .num { color: var(--aa-teal); }
 /* Collapsible groups */
 details.group { margin-top: 28px; }
-details.group > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+details.group > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; scroll-margin-top: 56px; }
 details.group > summary::-webkit-details-marker { display: none; }
-details.group > summary .gtitle { font-size: 16px; font-weight: 700; }
-details.group > summary .gcount { font-size: 13px; color: var(--ink-3); font-weight: 400; }
-details.group > summary .chev { margin-left: 2px; color: var(--ink-3); transition: transform 200ms ease; display: inline-flex; }
-details.group[open ] > summary .chev { transform: rotate(180deg); }
+details.group > summary .gtitle { font-size: 16px; font-weight: 700; font-family: "Space Grotesk", "Bahnschrift", "Noto Sans SC", sans-serif; letter-spacing: -0.02em; }
+details.group > summary .gcount { font-size: 13px; color: var(--aa-muted); font-weight: 400; }
+details.group > summary .chev { margin-left: 2px; color: var(--aa-muted); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); display: inline-flex; }
+details.group[open] > summary .chev { transform: rotate(180deg); }
 details.group .gbody { margin-top: 10px; }
 details.help { margin-top: 8px; }
-details.help > summary { cursor: pointer; font-size: 12px; color: var(--ink-3); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
+details.help > summary { cursor: pointer; font-size: 12px; color: var(--aa-muted); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
 details.help > summary::-webkit-details-marker { display: none; }
-.help-body { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--ink-2); line-height: 1.65; margin-top: 8px; }
+.help-body { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 12px 16px; font-size: 13px; color: var(--aa-muted); line-height: 1.65; margin-top: 8px; }
 .help-body p { margin: 0 0 6px; }
 .help-body p:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  details.group[open ] .gbody, details.help[open ] .help-body { animation: fade-in 200ms ease; }
+  details.group[open] .gbody, details.help[open] .help-body { animation: aa-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aa-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   details.group > summary .chev { transition: none; }
   .ratio-fill { transition: none; }
 }
 /* Reminders */
 .reminders { display: grid; gap: 8px; }
-.reminders li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.55; background: var(--amber-soft); border-radius: var(--radius); padding: 12px 14px; list-style: none; }
+.reminders li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.55; background: var(--aa-soft-amber); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-amber); border-radius: 3px; padding: 12px 14px; list-style: none; }
 .reminders ul { margin: 0; padding: 0; display: grid; gap: 8px; }
-.reminders li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin-top: 7px; }
+.reminders li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--aa-amber); margin-top: 7px; }
 .reminders li b { font-weight: 700; }
-.reminders li .when { color: var(--amber); font-weight: 700; white-space: nowrap; }
+.reminders li .when { color: var(--aa-amber); font-weight: 700; white-space: nowrap; }
 /* Cards */
 .cards { display: grid; gap: 12px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.card { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 16px 16px 16px 20px; overflow: hidden; }
+.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .card h3 { margin: 0; font-size: 15px; font-weight: 700; }
-.card h3 .en { color: var(--ink-3); font-weight: 500; font-size: 12px; margin-left: 6px; }
+.card h3 .en { color: var(--aa-muted); font-weight: 500; font-size: 12px; margin-left: 6px; }
 .quota { font-size: 14px; line-height: 1.6; margin: 6px 0 0; }
 .clamp1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
-.meta .k { color: var(--ink-3); margin-right: 5px; }
-.meta .cap-dots { letter-spacing: 2px; color: var(--accent); font-size: 12px; }
-.meta .cap-dots .off { color: var(--line); }
-.meta b.soon { color: var(--red); }
-.nextline { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--aa-muted); }
+.meta .k { color: var(--aa-muted); margin-right: 5px; }
+.meta .cap-dots { letter-spacing: 2px; color: var(--aa-teal); font-size: 12px; }
+.meta .cap-dots .off { color: var(--aa-hairline); }
+.meta b.soon { color: var(--aa-vermilion); }
+.nextline { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--aa-muted); }
 .nextline .tag { font-weight: 700; }
 .card-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 4px; }
 details.more { flex: 1; min-width: 0; }
-details.more > summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-3); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
+details.more > summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--aa-muted); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more .quota { margin-top: 2px; }
 details.more .verify { margin-top: 8px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex: none; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex: none; border: 1px solid var(--aa-hairline); background: var(--aa-well); color: var(--aa-muted); }
 .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.pill.ok, .pill.info { background: var(--accent-soft); color: var(--accent); }
-.pill.todo { background: var(--amber-soft); color: var(--amber); }
-.pill.blocked { background: var(--red-soft); color: var(--red); }
-.pill.pending { background: var(--idle-soft); color: var(--ink-2); }
-.visit { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; min-height: 40px; padding: 4px 2px; flex: none; }
-.visit:hover { text-decoration: underline; }
-.verify { background: var(--amber-soft); border-radius: var(--radius); padding: 9px 12px; font-size: 13px; line-height: 1.55; color: var(--ink); }
-.verify .tag { font-weight: 700; color: var(--amber); margin-right: 6px; }
+.pill.ok, .pill.info { background: var(--aa-soft-teal); color: var(--aa-teal); border-color: transparent; }
+.pill.todo { background: var(--aa-soft-amber); color: var(--aa-amber); border-color: transparent; }
+.pill.blocked { background: var(--aa-soft-vermilion); color: var(--aa-vermilion); border-color: transparent; }
+.pill.pending { background: var(--aa-well); color: var(--aa-muted); }
+.visit { font-size: 13px; font-weight: 700; color: var(--aa-vermilion); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px; flex: none; border-bottom: 2px solid transparent; }
+.visit:hover { border-bottom-color: var(--aa-vermilion); }
+.verify { background: var(--aa-soft-amber); border-left: 3px solid var(--aa-amber); border-radius: 3px; padding: 9px 12px; font-size: 13px; line-height: 1.55; color: var(--aa-ink); }
+.verify .tag { font-weight: 700; color: var(--aa-amber); margin-right: 6px; }
 /* Relay summary dashboard */
-.rsum-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 10px; }
+.rsum-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 10px; scroll-margin-top: 56px; }
 .rsum-head h2 { font-size: 16px; font-weight: 700; margin: 0; }
-.rsum-asof { font-size: 12px; color: var(--ink-3); }
+.rsum-asof { font-size: 12px; color: var(--aa-muted); }
 .rsum-head details.help { margin: 0 0 0 auto; }
 .rsum-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.rsum-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.rsum-card { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 14px 16px; overflow: hidden; }
+.rsum-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
 .rsum-num { font-size: 28px; font-weight: 700; line-height: 1; }
-.rsum-est { color: var(--amber); font-size: 12px; font-weight: 700; margin-left: 4px; }
+.rsum-est { color: var(--aa-amber); font-size: 12px; font-weight: 700; margin-left: 4px; }
 .rsum-lbl { font-size: 13px; font-weight: 700; margin-top: 6px; }
-.rsum-sub { color: var(--ink-2); font-size: 12px; margin-top: 5px; display: grid; gap: 2px; }
-.rsum-ic { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background: var(--accent-soft); color: var(--accent); }
-.rsum-ic.blue { background: var(--blue-soft); color: var(--blue); }
-.rsum-ic.amber { background: var(--amber-soft); color: var(--amber); }
+.rsum-sub { color: var(--aa-muted); font-size: 12px; margin-top: 5px; display: grid; gap: 2px; }
+.rsum-ic { width: 36px; height: 36px; border-radius: 3px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background: var(--aa-soft-teal); color: var(--aa-teal); }
+.rsum-ic.blue { background: var(--aa-soft-teal); color: var(--aa-teal); }
+.rsum-ic.amber { background: var(--aa-soft-amber); color: var(--aa-amber); }
 .ratio { margin-top: 14px; }
-.ratio-lbls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
-.ratio-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
-.ratio-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 200ms ease; }
+.ratio-lbls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; color: var(--aa-muted); }
+.ratio-bar { height: 10px; border-radius: 999px; background: var(--aa-well); overflow: hidden; margin-top: 6px; border: 1px solid var(--aa-hairline); }
+.ratio-fill { height: 100%; background: var(--aa-teal); border-radius: 999px; transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.sdot.ok { background: var(--accent); }
-.sdot.pend { background: var(--ink-3); }
-.sdot.drop { background: var(--red); }
+.sdot.ok { background: var(--aa-teal); }
+.sdot.pend { background: var(--aa-muted); }
+.sdot.drop { background: var(--aa-vermilion); }
 .rsum-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.rsum-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
-.rsum-total { font-size: 12px; color: var(--ink-3); }
+.rsum-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--aa-hairline); background: var(--aa-card); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.rsum-total { font-size: 12px; color: var(--aa-muted); }
 .rsum-rows { display: grid; gap: 8px; margin-top: 14px; }
-.rsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; font-size: 13px; }
+.rsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-teal); border-radius: 3px; padding: 11px 14px; font-size: 13px; }
 .rsum-row .nm { font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
-.rsum-row .nm a { color: var(--accent); text-decoration: none; }
-.rsum-row .dim { color: var(--ink-2); }
+.rsum-row .nm a { color: var(--aa-teal); text-decoration: none; }
+.rsum-row .dim { color: var(--aa-muted); }
 .rsum-row span.rsum-est { margin-left: 4px; }
 /* Groups, folds, misc */
-details.fold { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 16px 12px; margin-top: 12px; }
-details.fold > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; list-style: none; }
+details.fold { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 6px 16px 12px; margin-top: 12px; }
+details.fold > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--aa-muted); display: flex; align-items: center; list-style: none; }
 details.fold > summary::-webkit-details-marker { display: none; }
 .fold-cards { display: grid; gap: 12px; margin-top: 10px; }
-.dead-list { margin: 4px 0 2px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
-.dead-list b { color: var(--ink); }
-.risk-band { background: var(--red-soft); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
-.risk-band b { color: var(--red); }
+.dead-list { margin: 4px 0 2px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--aa-muted); line-height: 1.6; }
+.dead-list b { color: var(--aa-ink); }
+.risk-band { background: var(--aa-soft-vermilion); border-left: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+.risk-band b { color: var(--aa-vermilion); }
 .limited-band { display: grid; gap: 10px; }
-.limited-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 14px; line-height: 1.55; }
-.limited-item .d { font-weight: 700; color: var(--red); white-space: nowrap; }
+.limited-item { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 14px; line-height: 1.55; }
+.limited-item .d { font-weight: 700; color: var(--aa-vermilion); white-space: nowrap; }
 .limited-item .t { font-weight: 700; }
-.limited-item .desc { color: var(--ink-2); }
-.notes-body { display: grid; gap: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.65; }
+.limited-item .desc { color: var(--aa-muted); }
+.notes-body { display: grid; gap: 10px; font-size: 13px; color: var(--aa-muted); line-height: 1.65; }
 .notes-body p { margin: 0; }
 .notes-body .gwrow { display: flex; flex-wrap: wrap; gap: 6px 24px; }
-.notes-body .k { color: var(--ink-3); margin-right: 6px; }
-.notes-body code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--surface-2); padding: 2px 7px; border-radius: 6px; word-break: break-all; color: var(--ink); }
+.notes-body .k { color: var(--aa-muted); margin-right: 6px; }
+.notes-body code { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace; font-size: 13px; background: var(--aa-well); padding: 2px 7px; border-radius: 3px; word-break: break-all; color: var(--aa-ink); }
 @media (max-width: 720px) {
   .app { padding: 20px 14px 40px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .rsum-num { font-size: 20px; }
   .rsum-card { padding: 12px; }
+  .rsum-cards { grid-template-columns: 1fr; }
 }
- </style>
+
+</style>
 </head>
 <body>
-<main class="app">
+<div id="aa-splash" role="dialog" aria-label="开屏">
+  <div class="aa-splash-kicker aa-micro">AD ASTRA // LONE TRAIL</div>
+  <div class="aa-splash-beat">T-03</div>
+  <div class="aa-splash-bar"><i></i></div>
+  <div class="aa-splash-skip aa-micro">ESC / 点击跳过</div>
+</div>
+<header class="aa-telemetry">
+  <div class="aa-brand"><span class="aa-mark">免费额度追踪看板</span><span class="aa-sub aa-micro">AD ASTRA // LONE TRAIL</span></div>
+<div class="palette" role="group" aria-label="色板切换">
+  <button type="button" data-pal="rl-01" aria-pressed="false">RL-01</button>
+  <button type="button" data-pal="rl-02" aria-pressed="false">RL-02</button>
+  <button type="button" data-pal="rl-03" aria-pressed="false">RL-03</button>
+  <button type="button" data-pal="rl-04" aria-pressed="false">RL-04</button>
+  <button type="button" data-pal="auto" aria-pressed="true">AUTO</button>
+</div>
+  <div class="aa-status">FREE-QUOTA BOARD // DAILY SNAPSHOT</div>
+</header>
+<div class="aa-shell">
+<nav class="aa-rail" aria-label="看板索引">
+  <p class="aa-rail-label aa-micro">INDEX // 索引轨</p>
+  <a href="#rsum">中转站汇总</a>
+  <a href="#g-reminders">提醒 <span class="aa-count">9</span></a>
+  <a href="#g-todo">待处理平台 <span class="aa-count">15</span></a>
+  <a href="#g-ready">已可用平台 <span class="aa-count">4</span></a>
+  <a href="#g-limited">限时事件 <span class="aa-count">15</span></a>
+  <a href="#g-relays">第三方中转 · 每日签到 <span class="aa-count">30</span></a>
+  <a href="#g-dead">已下线 <span class="aa-count">3</span></a>
+  <a href="#g-notes">数据说明</a>
+</nav>
+<main class="app aa-archive">
 <header class="page-head">
 <h1>免费额度追踪看板</h1>
 <div class="asof">数据截至 <b>2026-12-04</b></div>
@@ -181,7 +412,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
 </section>
 
 <div class="rsum-head"><h2>中转站汇总</h2><span class="rsum-asof">数据截至 2026-12-04</span><details class="help"><summary>说明</summary><div class="help-body"><p>总余额：各站当前余额之和，按币种分开计。美元站（$）加总；人民币站（南梁 ¥）与站内刀站（万家灯火）不换算成美元、不编汇率，单独列示。本期：美元 $110.10（DoCode $100.00 + TokenForge PAYG $10.10；AgentRouter、快跑API、orbitix 余额均为 $0.00），人民币 ¥0.31（维云注册赠送 ¥0.01 + Factory.pub ¥0.304336，精确值 ¥0.314336），站内刀 —（DoCode 实测钱包为美元计价 $100.00，非站内刀）。</p><p>累计领取：注册奖励 + 签到所得之和，只算已经到账的。AgentRouter 宣称的 $100 注册赠金未到账，不计入，累计领取为 $0.00。维云注册赠送 ¥0.01、Factory.pub 初始额度 ¥0.25 与今日签到 ¥0.054336 已到账，计入人民币累计领取 ¥0.31（精确值 ¥0.314336）。美元累计领取 $100.10（DoCode 注册到账 $100.00 + TokenForge 今日每日奖励 $0.10）；TokenForge 的 $10.00 PAYG 底额来源疑似注册赠金、未核实，不计入累计领取。未注册站的累计领取为 —（未知，不是 0）。</p><p>已用总额：优先用各站页面显示的已用/消费额；没有任何一站提供该数字时，按“累计领取 − 当前余额”推算，并逐站/总额标注“推算”。本期：美元站中 TokenForge 已用记为 —（$10.00 底额来源未核实，无法按累计领取−余额推算），其余美元站累计领取与余额均为 $0，推算结果 $0.00；人民币站推算结果 ¥0.00。注意：余额可能因过期、扣减等原因下降（南梁曾出现余额 ¥11.23→¥1.03 的不明下跌），推算值只是近似，见 checkin_log.md 口径说明。</p><p>分站明细：每站一行——余额、累计领取、已用、最近签到时间、状态。未注册站余额/领取/已用为 —，最近签到为“未签到”。数字为 null 时渲染为 —；数字 0 渲染为 $0.00（不要把 0 写成 —）。</p><p>计数：已注册 7 / 待注册 19 / 已放弃·不可用 4，三数之和 30，与 relays 数组长度一致。</p><p>滞后说明：仪表数据截至最近一次签到；看板每天 12:46 更新，签到每天 14:00 跑，因此仪表比最新签到滞后约一天（当日 14:00 的签到要到次日 12:46 的看板更新才进仪表）。数据截至日期以 relaySummary.asOf 为准，渲染时在仪表下方小字注明。</p><p>币种字段：balanceCurrency 取值 usd / cny / site（站内刀）/ unknown（额度单位未注明或币种未核实）。unknown 的站余额为 null，渲染为 —，不要猜币种。</p><p>数据截至 2026-12-04（board-state.md 最后更新 2026-12-04 20:00；checkin_log.md 基线 2026-12-04 16:00，试运行 17:30，维云与 Factory.pub 注册 19:51–19:53，TokenForge 注册 19:56–19:57，DoCode 注册 20:08）。首次自动签到尚未发生（daily-relay-checkin 首跑 2026-12-05 14:00）；维云注册赠送 ¥0.01、Factory.pub 初始额度 ¥0.25 与今日签到 ¥0.054336、TokenForge 今日每日奖励 $0.10、DoCode 注册到账 $100.00 已计入。AgentRouter 试运行所见余额 $125 待次日 12:46 看板更新时统一重算。</p><p>2026-12-04 已有签到：Factory.pub 19:55 +¥0.054336，TokenForge 19:59 +$0.10；维云今日签到失败（站内接口 403），明日 14:00 再试；另 17:30 试运行 AgentRouter 重登签到，余额无变化。每日 14:00 自动签到首跑 2026-12-05 14:00。DoCode 已注册但无每日签到/抽奖入口，不进每日签到名单。</p><p>已注册 = 已有账号（AgentRouter，GitHub 账号 github_856117；快跑API，用户名 ttksdhz，2026-12-04 注册，余额 $0.00；orbitix，GitHub 账号 3380234401，2026-12-04 注册，余额 $0.00；维云，GitHub 账号 ttksdhz，2026-12-04 注册，余额 ¥0.01；Factory.pub，GitHub 账号 ttksdhz，2026-12-04 注册，余额 ¥0.30；TokenForge，GitHub 账号 ttksdhz，2026-12-04 注册，余额 $10.10；DoCode，用户名 ttksdhz，2026-12-04 注册，余额 $100.00）。</p><p>待注册 = 未注册，包括 JustDoWork 与 MotoMoto（2026-12-04 注册尝试均失败：站点无法访问，先跳过）与 7 个需 LinuxDO 账号的站（用户是否已有 LinuxDO 账号待确认）。</p><p>已放弃·不可用 = apikey.casa（用户 2026-12-04 决定放弃，仅支持邀请注册）、AnyRouter（注册已关闭）、happycoding（域名解析失败、无法访问）、南梁（无账号、注册需邀请码）。</p></div></details></div>
-<section aria-label="中转站汇总">
+<section aria-label="中转站汇总" id="rsum">
 <div class="rsum-cards">
 <div class="rsum-card"><div class="rsum-ic "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div><div class="rsum-num mono">$110.10</div><div class="rsum-lbl">总余额</div><div class="rsum-sub"><span>人民币站 ¥0.31</span></div></div><div class="rsum-card"><div class="rsum-ic blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></div><div class="rsum-num mono">$100.10</div><div class="rsum-lbl">累计领取</div><div class="rsum-sub"><span>人民币站 ¥0.31</span></div></div><div class="rsum-card"><div class="rsum-ic amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/></svg></div><div class="rsum-num mono">$0.00<span class="rsum-est">（推算）</span></div><div class="rsum-lbl">已用总额</div><div class="rsum-sub"><span>人民币站 ¥0.00</span></div></div>
 </div>
@@ -201,7 +432,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
 </div>
 </section>
 
-<details class="group" open><summary><span class="gtitle">提醒</span><span class="gcount">9</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>按紧急程度排序：先是 3 天内到期的截止日，再是今日已下线的通知、持续失效的密钥与 Groq 免费档收紧，最后是 12 月内陆续到期的日子。</p></div></details><div class="gbody"><section class="reminders" aria-label="过期与待办提醒"><ul>
+<details class="group" open id="g-reminders"><summary><span class="gtitle">提醒</span><span class="gcount">9</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>按紧急程度排序：先是 3 天内到期的截止日，再是今日已下线的通知、持续失效的密钥与 Groq 免费档收紧，最后是 12 月内陆续到期的日子。</p></div></details><div class="gbody"><section class="reminders" aria-label="过期与待办提醒"><ul>
 <li><span class="dot"></span><span><b>临近截止 · 12-07（3 天后）</b> —— 微信小程序云开发 hy4-preview 文本模型下线；火山引擎方舟 Coding Plan glm-5.4 八折结束（23:59:59 截止，属折扣活动，非免费档）。 <span class="when">12-07</span></span></li>
  <li><span class="dot"></span><span><b>近期截止 · 12-08（4 天后）</b> —— Hetzner Inference API 免费实验结束（已停发新 access token，仅存量用户可用到 12-08）；Kimi for Science 第一批申请截止。 <span class="when">12-08</span></span></li>
  <li><span class="dot"></span><span><b>已下线 · 硅基流动 Xing4.0-29B 已于今日下线</b> —— 此前预报现已生效，硅基流动免费模型由 15 个减至 14 个；Xing4.1-Preview 仍免费至 2026-12-15。 <span class="when">今日生效</span></span></li>
@@ -212,7 +443,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
  <li><span class="dot"></span><span><b>智谱还差 500 万 tokens 没解锁</b> —— 完成实名认证即可到账，认证前赠送包其余部分已可用。 <span class="when">有空就办</span></span></li>
  <li><span class="dot"></span><span><b>Gemini 密钥还没领</b> —— 卡在 Google 年龄验证，验证通过后才能创建 API 密钥接入网关。 <span class="when">需本人操作</span></span></li>
 </ul></section></div></details>
-<details class="group"><summary><span class="gtitle">待处理平台</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="待处理平台">
+<details class="group" id="g-todo"><summary><span class="gtitle">待处理平台</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="待处理平台">
 <article class="card"><div class="card-head"><h3>SiliconFlow 硅基流动 <span class="en">SiliconFlow</span></h3><span class="pill todo"><span class="dot"></span>待处理 · 密钥异常</span></div><p class="quota clamp1">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">旗舰模型</span>Qwen3 系列</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在「免费 API 统一调用」应用里重新粘贴 SiliconFlow 密钥，注意不要带空格（现在这条线路靠故障转移到 Groq）；另有 ¥16 代金券可领，领取截止 2026-12-31。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.siliconflow.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>Google Gemini <span class="en">Google AI Studio</span></h3><span class="pill blocked"><span class="dot"></span>受阻 · 年龄验证未完成</span></div><p class="quota clamp1">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。</p><div class="meta"><span><span class="k">旗舰模型</span>Gemini 4 Hydrogen</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>先完成 Google 账号年龄验证，通过后创建 Gemini API 密钥并填进应用。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://aistudio.google.com" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>OpenRouter <span class="en">OpenRouter :free</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">旗舰模型</span>多模型聚合（:free 共 12 个）</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 OpenRouter 并领取 :free 免费模型额度；未充值时每天 50 次，累计充值 ≥$10 后升至 1000 次/天。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://openrouter.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
@@ -229,13 +460,13 @@ details.fold > summary::-webkit-details-marker { display: none; }
  <article class="card"><div class="card-head"><h3>七牛云 Conatus <span class="en">Qiniu Conatus</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-31</span></div><p class="quota clamp1">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">旗舰模型</span>qiniu/conatus-free</span><span>截止 <b class="soon">2026-12-31 活动结束</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>完成实名认证后，每日领取 1 亿 Token 使用（当日有效、不结转）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.qiniu.com" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>NVIDIA NIM <span class="en">NVIDIA Build</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">旗舰模型</span>Kimi K3 / DeepSeek V4.1 Flash / GLM-5.3</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 NVIDIA 开发者账号并完成手机验证后，在 build.nvidia.com 领 key。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://build.nvidia.com" target="_blank" rel="noopener">去领取 →</a></div></article>
 </section></div></details>
-<details class="group"><summary><span class="gtitle">已可用平台</span><span class="gcount">4</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="已可用平台">
+<details class="group" id="g-ready"><summary><span class="gtitle">已可用平台</span><span class="gcount">4</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="已可用平台">
 <article class="card"><div class="card-head"><h3>Groq <span class="en">Groq Cloud</span></h3><span class="pill ok"><span class="dot"></span>已领取 · 可用</span></div><p class="quota clamp1">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">旗舰模型</span>GPT-OSS-120B</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span></span></span></div></details><a class="visit" href="https://console.groq.com" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>阿里云百炼 <span class="en">Alibaba Bailian</span></h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。</p><div class="meta"><span><span class="k">旗舰模型</span>通义千问系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认百炼控制台里免费额度是否已开通、是否临近到期。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>SambaNova <span class="en">SambaNova Cloud</span></h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">已纳入免费目录，主打高速推理，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">旗舰模型</span>高速推理模型</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认免费层额度与密钥状态。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已纳入免费目录，主打高速推理，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.sambanova.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
  <article class="card"><div class="card-head"><h3>火山引擎方舟 <span class="en">Volcengine Ark</span></h3><span class="pill info"><span class="dot"></span>已接入网关</span></div><p class="quota clamp1">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">旗舰模型</span>豆包系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认方舟控制台的免费额度开通状态。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://console.volcengine.com/ark" target="_blank" rel="noopener">去领取 →</a></div></article>
 </section></div></details>
-<details class="group"><summary><span class="gtitle">限时事件</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="limited-band" aria-label="限时事件">
+<details class="group" id="g-limited"><summary><span class="gtitle">限时事件</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="limited-band" aria-label="限时事件">
 <div class="limited-item"><span class="d mono">2026-12-04</span><span class="t">硅基流动 Xing4.0-29B 已下线</span><span class="desc">已于今日生效，硅基流动免费模型由 15 个减至 14 个。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">微信小程序云开发 hy4-preview 文本模型下线</span><span class="desc">该文本模型停止服务，在用项目需提前迁移。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">火山方舟 Coding Plan glm-5.4 八折结束</span><span class="desc">八折优惠至 12 月 7 日 23:59:59（折扣活动，非免费档）；同计划 deepseek-v4.1-flash 3 折、kimi-k3.1-pro 折扣延续至 2027-01-31。</span></div>
@@ -252,7 +483,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">移动云 MobileClaw 到期</span><span class="desc">活动额度截止 12 月 31 日。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">微信小程序云开发成长计划二期报名截止</span><span class="desc">报名窗口 12 月 31 日关闭。</span></div>
 </section></div></details>
-<details class="group"><summary><span class="gtitle">第三方中转 · 每日签到</span><span class="gcount">30</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>说明：LinuxDO（linux.do）本身是技术论坛，不是中转站；它是 AgentRouter 的登录方式之一，AnyRouter 要求 LinuxDO 信任等级 ≥2 才能注册。</p></div></details><div class="gbody"><div class="risk-band"><b>风险提示：</b>第三方中转站非官方渠道，额度随时可能变化或停运，勿充值，各站额度不可合并使用。</div><section class="cards" aria-label="第三方中转站签到列表">
+<details class="group" id="g-relays"><summary><span class="gtitle">第三方中转 · 每日签到</span><span class="gcount">30</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>说明：LinuxDO（linux.do）本身是技术论坛，不是中转站；它是 AgentRouter 的登录方式之一，AnyRouter 要求 LinuxDO 信任等级 ≥2 才能注册。</p></div></details><div class="gbody"><div class="risk-band"><b>风险提示：</b>第三方中转站非官方渠道，额度随时可能变化或停运，勿充值，各站额度不可合并使用。</div><section class="cards" aria-label="第三方中转站签到列表">
 <article class="card"><div class="card-head"><h3>AgentRouter <span class="en">agentrouter.org</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每天签到自动打卡，余额 $0.00</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><div class="meta"><span><span class="k">注册条件</span>用 GitHub 或 LinuxDO 账号登录</span><span><span class="k">备注</span>公益站，不支持充值、不承诺 SLA；模型限量供应，每天分批投放</span></div></details><a class="visit" href="https://agentrouter.org" target="_blank" rel="noopener">去官网 →</a></div></article>
  <article class="card"><div class="card-head"><h3>orbitix <span class="en">orbitix.site</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">每日签到约 +$11.70。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$11.70。</p><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 3380234401，余额 $0.00；签到金额仅见截图，站方未公示签到规则，首次签到后核实。</div></details><a class="visit" href="https://orbitix.site" target="_blank" rel="noopener">去官网 →</a></div></article>
  <article class="card"><div class="card-head"><h3>快跑API <span class="en">kuaipao.ai</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">注册奖励有争议，每日签到金额未核实。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册奖励有争议，每日签到金额未核实。</p><div class="meta"><span><span class="k">注册条件</span>邮箱注册，零门槛</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 ttksdhz，余额 $0.00；注册奖励有争议，签到金额未核实，首次签到后核实。</div></details><a class="visit" href="https://kuaipao.ai" target="_blank" rel="noopener">去官网 →</a></div></article>
@@ -283,8 +514,84 @@ details.fold > summary::-webkit-details-marker { display: none; }
  <article class="card"><div class="card-head"><h3>apikey.casa <span class="en">apikey.casa</span></h3><span class="pill blocked"><span class="dot"></span>已放弃</span></div><p class="quota clamp1">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><p class="nextline clamp1"><span class="tag">下一步：</span>仅支持邀请注册，用户已放弃，不再打开</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><div class="verify"><span class="tag">待核实</span>个人维护、2026 年 11 月才公开推广，运营时间短，签到金额仅见截图。</div></details><a class="visit" href="https://apikey.casa" target="_blank" rel="noopener">去官网 →</a></div></article>
  <article class="card"><div class="card-head"><h3>JustDoWork <span class="en">api.justwoker.icu</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册约 $70，每日签到约 $20–22。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册约 $70，每日签到约 $20–22。</p><div class="meta"><span><span class="k">注册条件</span>GitHub 账号须满 365 天</span><span><span class="k">备注</span>注册页有 Turnstile 验证</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:00–16:08 五次尝试均为 Cloudflare 522，站点无法访问；奖励金额为约数，注册后核实。</div></details><a class="visit" href="https://api.justwoker.icu" target="_blank" rel="noopener">去官网 →</a></div></article>
  <article class="card"><div class="card-head"><h3>MotoMoto <span class="en">motomoto.lol</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><div class="meta"><span><span class="k">备注</span>OpenAI 模型仅限 Codex 用</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:09–16:13 三次尝试均为 ERR_CONNECTION_RESET，站点无法访问；签到约 $50/天仅当开启站内“数据授权”，提示词可能被拿去训练；不开约 $10/天。</div></details><a class="visit" href="https://motomoto.lol" target="_blank" rel="noopener">去官网 →</a></div></article></div></details></div></details>
-<details class="group"><summary><span class="gtitle">已下线</span><span class="gcount">3</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><ul class="dead-list"><li><b>Mistral</b>（已失效）— 免费层已取消 API 访问，2026-12-01 核查确认，不用再惦记。</li><li><b>GitHub Models</b>（已下线）— 服务已下线，无法再领取或调用。</li><li><b>Cerebras</b>（不值得办）— 只剩绑卡的 $5 / 30 天试用，需要绑信用卡，未接入。</li></ul></div></details>
-<details class="group"><summary><span class="gtitle">数据说明</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><div class="notes-body"><div class="gwrow"><span><span class="k">统一网关地址</span><code>https://litellm-gateway-production-902603b2.up.railway.app/v1</code></span><span><span class="k">状态</span>在线，健康检查 200</span><span><span class="k">模型</span>10 个，统一命名如 groq-gpt-oss-120b</span></div><p>调用失败会自动故障转移到 Groq / SiliconFlow。SiliconFlow 密钥修好之前，它自己的 5 个模型实际走的是转移线路。</p><p>本页更新于 2026 年 12 月 4 日。额度数字来自 2026 年 12 月 1—4 日在各平台官方页面、账户与「免费 API 统一调用」应用中的核查记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。</p><p>来源：各平台官方页面核查与账户记录。</p></div></div></details>
+<details class="group" id="g-dead"><summary><span class="gtitle">已下线</span><span class="gcount">3</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><ul class="dead-list"><li><b>Mistral</b>（已失效）— 免费层已取消 API 访问，2026-12-01 核查确认，不用再惦记。</li><li><b>GitHub Models</b>（已下线）— 服务已下线，无法再领取或调用。</li><li><b>Cerebras</b>（不值得办）— 只剩绑卡的 $5 / 30 天试用，需要绑信用卡，未接入。</li></ul></div></details>
+<details class="group" id="g-notes"><summary><span class="gtitle">数据说明</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><div class="notes-body"><div class="gwrow"><span><span class="k">统一网关地址</span><code>https://litellm-gateway-production-902603b2.up.railway.app/v1</code></span><span><span class="k">状态</span>在线，健康检查 200</span><span><span class="k">模型</span>10 个，统一命名如 groq-gpt-oss-120b</span></div><p>调用失败会自动故障转移到 Groq / SiliconFlow。SiliconFlow 密钥修好之前，它自己的 5 个模型实际走的是转移线路。</p><p>本页更新于 2026 年 12 月 4 日。额度数字来自 2026 年 12 月 1—4 日在各平台官方页面、账户与「免费 API 统一调用」应用中的核查记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。</p><p>来源：各平台官方页面核查与账户记录。</p></div></div></details>
 </main>
+</div>
+<script>
+/* AD ASTRA // LONE TRAIL — palette switcher + day/night auto + splash (shared) */
+(function () {
+  var root = document.documentElement;
+  var KEY = "aa-palette";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function eff(pal) {
+    if (pal === "auto") return window.matchMedia("(prefers-color-scheme: dark)").matches ? "rl-02" : "rl-01";
+    return pal;
+  }
+  function apply(pal) {
+    root.setAttribute("data-palette", eff(pal));
+    document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-pal") === pal ? "true" : "false");
+    });
+  }
+  var cur = "auto";
+  try { cur = localStorage.getItem(KEY) || "auto"; } catch (e) {}
+  apply(cur);
+  document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      cur = b.getAttribute("data-pal");
+      try { localStorage.setItem(KEY, cur); } catch (e) {}
+      apply(cur);
+    });
+  });
+  try {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+      if (cur === "auto") apply("auto");
+    });
+  } catch (e) {}
+  /* Index rail: open target group, then scroll */
+  document.querySelectorAll(".aa-rail a[href^='#']").forEach(function (a) {
+    a.addEventListener("click", function (ev) {
+      var t = document.querySelector(a.getAttribute("href"));
+      if (!t) return;
+      ev.preventDefault();
+      if (t.tagName === "DETAILS") t.open = true;
+      document.querySelectorAll(".aa-rail a").forEach(function (x) { x.classList.remove("aa-active"); });
+      a.classList.add("aa-active");
+      t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  });
+  /* Splash: T-03 -> T-01 -> LIFTOFF, once per session, ESC/click skips */
+  var sp = document.getElementById("aa-splash");
+  if (!sp) return;
+  var seen = false;
+  try { seen = !!sessionStorage.getItem("aa-splash"); } catch (e) {}
+  if (reduce || seen) { sp.remove(); return; }
+  var beats = ["T-03", "T-01", "LIFTOFF"], i = 0, done = false;
+  var label = sp.querySelector(".aa-splash-beat");
+  var bar = sp.querySelector(".aa-splash-bar i");
+  function finish() {
+    if (done) return;
+    done = true;
+    sp.classList.add("aa-done");
+    try { sessionStorage.setItem("aa-splash", "1"); } catch (e) {}
+    setTimeout(function () { sp.remove(); }, 450);
+  }
+  function next() {
+    if (done) return;
+    if (i >= beats.length) { finish(); return; }
+    label.textContent = beats[i];
+    if (bar) bar.style.transform = "translateX(" + (i * 100) + "%)";
+    sp.classList.add("aa-beat");
+    setTimeout(function () { sp.classList.remove("aa-beat"); }, 420);
+    i++;
+    setTimeout(next, 520);
+  }
+  sp.addEventListener("click", finish);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") finish(); });
+  setTimeout(next, 120);
+})();
+</script>
+
 </body>
 </html>
