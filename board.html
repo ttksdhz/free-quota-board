@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-palette="rl-01">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,605 +8,397 @@
 <title>免费额度追踪看板</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 <style>
-/* ==========================================================================
-   AD ASTRA // LONE TRAIL — shared design tokens (inlined identically in
-   board.html, center-home.html, center-index.html)
-   Source: .stitch/DESIGN.md — NASA-Punk + Dieter Rams cassette futurism.
-   Default RL-01 Lunar White. Palettes switch at runtime via
-   html[data-palette]. No emoji, no Inter, no pure black, no neon glow,
-   no rainbow gradients, no chat bubbles.
-   ========================================================================== */
-
-/* ---- Palette tokens ---- */
-html[data-palette="rl-01"] {
-  color-scheme: light;
-  --aa-canvas: #F3F1E8; --aa-well: #EAE7DC; --aa-rail: #E6E3D8;
-  --aa-card: #FAF9F3; --aa-popover: #F8F6EE; --aa-charcoal: #16181C;
-  --aa-ink: #181A1F; --aa-muted: #4B5059; --aa-hairline: #D1CDC0;
-  --aa-vermilion: #B93A32; --aa-amber: #E59A38; --aa-teal: #74B8AE;
-  --aa-btn-bg: #16181C; --aa-btn-ink: #F3F1E8;
-  --aa-grid-24: rgba(24, 26, 31, 0.045); --aa-grid-144: rgba(24, 26, 31, 0.09);
-  --aa-soft-amber: #F3E7CE; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F3DCD8;
-}
-html[data-palette="rl-02"] {
-  color-scheme: dark;
-  --aa-canvas: #111317; --aa-well: #171B21; --aa-rail: #0D0F13;
-  --aa-card: #1B1F26; --aa-popover: #1B1F26; --aa-charcoal: #F4F2EA;
-  --aa-ink: #F4F2EA; --aa-muted: #9AA3AD; --aa-hairline: #2A2F38;
-  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #7EC5BA;
-  --aa-btn-bg: #F4F2EA; --aa-btn-ink: #111317;
-  --aa-grid-24: rgba(244, 242, 234, 0.04); --aa-grid-144: rgba(244, 242, 234, 0.08);
-  --aa-soft-amber: #2E2413; --aa-soft-teal: #16241F; --aa-soft-vermilion: #2E1A17;
-}
-html[data-palette="rl-03"] {
-  color-scheme: light;
-  --aa-canvas: #EEEAE0; --aa-well: #E5DFD2; --aa-rail: #E3DED2;
-  --aa-card: #F7F4EC; --aa-popover: #F8F6EE; --aa-charcoal: #1D1E22;
-  --aa-ink: #1D1E22; --aa-muted: #5A564C; --aa-hairline: #CFC8B8;
-  --aa-vermilion: #C4452B; --aa-amber: #E59A38; --aa-teal: #74B8AE;
-  --aa-btn-bg: #1D1E22; --aa-btn-ink: #EEEAE0;
-  --aa-grid-24: rgba(29, 30, 34, 0.045); --aa-grid-144: rgba(29, 30, 34, 0.09);
-  --aa-soft-amber: #F0E4CB; --aa-soft-teal: #DDEDEA; --aa-soft-vermilion: #F2DAD2;
-}
-html[data-palette="rl-04"] {
-  color-scheme: dark;
-  --aa-canvas: #0E1217; --aa-well: #151B23; --aa-rail: #0B0F14;
-  --aa-card: #171D25; --aa-popover: #171D25; --aa-charcoal: #EDF1F2;
-  --aa-ink: #EDF1F2; --aa-muted: #8A97A3; --aa-hairline: #26303C;
-  --aa-vermilion: #D6493F; --aa-amber: #EBB04C; --aa-teal: #74B8AE;
-  --aa-btn-bg: #EDF1F2; --aa-btn-ink: #0E1217;
-  --aa-grid-24: rgba(237, 241, 242, 0.04); --aa-grid-144: rgba(237, 241, 242, 0.08);
-  --aa-soft-amber: #2B2314; --aa-soft-teal: #12211F; --aa-soft-vermilion: #2C1815;
-}
-/* Legacy aliases (old variable names keep working) */
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+@media (max-width: 767px) { button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; } }
+/* Ad Astra // LONE TRAIL palettes — same four true-source palettes as
+   the in-app board. Default RL-01 月牙白; the rail switcher persists
+   to localStorage; AUTO maps light->RL-01 / dark->RL-02. */
 :root {
-  --bg: var(--aa-canvas); --surface: var(--aa-card); --surface-2: var(--aa-well);
-  --ink: var(--aa-ink); --ink-2: var(--aa-muted); --ink-3: var(--aa-muted);
-  --line: var(--aa-hairline); --accent: var(--aa-teal); --accent-soft: var(--aa-soft-teal);
-  --amber: var(--aa-amber); --amber-soft: var(--aa-soft-amber);
-  --red: var(--aa-vermilion); --red-soft: var(--aa-soft-vermilion);
-  --blue: var(--aa-teal); --blue-soft: var(--aa-soft-teal);
-  --idle-soft: var(--aa-well); --radius: 3px;
+  --bg: #f3f1e8; --sunken: #eae7dc; --rail: #e6e3d8; --rail-ink: #181a1f;
+  --surface: #faf9f3; --dialog: #f8f6ee;
+  --ink: #181a1f; --ink-2: #4b5059; --ink-3: #6e7268; --line: #d1cdc0;
+  --accent: #b93a32; --amber: #e59a38; --teal: #74b8ae;
+  --btn-bg: #16181c; --btn-ink: #faf9f3;
+  --ok: #2e7d6e; --ok-soft: #e1ede8;
+  --warn: #9a6b0e; --warn-soft: #f7ecd4;
+  --red: #b93a32; --red-soft: #f6e3e0;
+  --idle-soft: #eae7dc;
+  --radius: 3px; color-scheme: light;
 }
-
-/* ---- Base ---- */
+:root[data-palette="rl02"] {
+  --bg: #111317; --sunken: #0d0f13; --rail: #1b1f26; --rail-ink: #f4f2ea;
+  --surface: #1e222b; --dialog: #232833;
+  --ink: #f4f2ea; --ink-2: #9ba1ab; --ink-3: #77808c; --line: #2e333d;
+  --accent: #d6493f; --amber: #ebb04c; --teal: #7ec5ba;
+  --btn-bg: #f4f2ea; --btn-ink: #16181c;
+  --ok: #7ec5ba; --ok-soft: #173330;
+  --warn: #ebb04c; --warn-soft: #3a2f10;
+  --red: #d6493f; --red-soft: #3d1d18;
+  --idle-soft: #1b1f26; color-scheme: dark;
+}
+:root[data-palette="rl03"] {
+  --bg: #eeeae0; --sunken: #e2dccd; --rail: #1d1e22; --rail-ink: #eeeae0;
+  --surface: #f6f2e9; --dialog: #f8f4ec;
+  --ink: #1d1e22; --ink-2: #5a574e; --ink-3: #6e6a5e; --line: #c9c2b2;
+  --accent: #c4452b; --amber: #e59a38; --teal: #74b8ae;
+  --btn-bg: #1d1e22; --btn-ink: #f6f2e9;
+  --ok: #2e7d6e; --ok-soft: #e1ede8;
+  --warn: #9a6b0e; --warn-soft: #f7ecd4;
+  --red: #c4452b; --red-soft: #f6e0d9;
+  --idle-soft: #e2dccd; color-scheme: light;
+}
+:root[data-palette="rl04"] {
+  --bg: #0e1217; --sunken: #0a0e12; --rail: #141a21; --rail-ink: #edf1f2;
+  --surface: #161d25; --dialog: #1a222c;
+  --ink: #edf1f2; --ink-2: #93a1ac; --ink-3: #6e7d89; --line: #26313b;
+  --accent: #74b8ae; --amber: #ebb04c; --teal: #74b8ae;
+  --btn-bg: #edf1f2; --btn-ink: #0e1217;
+  --ok: #74b8ae; --ok-soft: #14302c;
+  --warn: #ebb04c; --warn-soft: #3a2f10;
+  --red: #d6493f; --red-soft: #3d1d18;
+  --idle-soft: #141a21; color-scheme: dark;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body {
-  background: var(--aa-canvas); color: var(--aa-ink);
-  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: 14px; line-height: 1.65; -webkit-font-smoothing: antialiased;
-}
-h1, h2, h3, .aa-display {
-  font-family: "Space Grotesk", "Bahnschrift", "Noto Sans SC", "PingFang SC", sans-serif;
-  letter-spacing: -0.02em;
-}
-.mono, code, .aa-mono {
-  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-}
-.aa-num {
-  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-.aa-micro {
-  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
-}
-a { color: var(--aa-teal); }
-::selection { background: var(--aa-vermilion); color: var(--aa-popover); }
-button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 44px; }
-button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--aa-vermilion); outline-offset: 2px; }
-
-/* ---- 40px telemetry rail ---- */
-.aa-telemetry {
-  position: sticky; top: 0; z-index: 60; height: 40px; min-height: 40px;
-  display: flex; align-items: center; gap: 12px; padding: 0 12px;
-  background: var(--aa-rail); border-bottom: 1px solid var(--aa-hairline);
-}
-.aa-telemetry .aa-brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
-.aa-telemetry .aa-brand .aa-mark { font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
-.aa-telemetry .aa-brand .aa-mark::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--aa-vermilion); margin-right: 8px; }
-.aa-telemetry .aa-brand .aa-sub { color: var(--aa-muted); }
-.aa-telemetry .aa-status {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  font-size: 12px; color: var(--aa-muted); text-align: right;
-}
-.aa-telemetry .aa-status.syncBad { color: var(--aa-vermilion); font-weight: 700; }
-/* Palette switcher: 999px track badges */
-.palette { display: flex; align-items: center; gap: 4px; flex: none; }
-.palette button {
-  min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px;
-  border: 1px solid var(--aa-hairline); background: transparent; color: var(--aa-muted);
-  font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace;
-  font-size: 12px; letter-spacing: 0.06em; cursor: pointer; margin: 0;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.palette button:hover { color: var(--aa-ink); border-color: var(--aa-ink); }
-.palette button[aria-pressed="true"] { background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal); }
-
-/* ---- Cockpit shell: index rail + archive column ---- */
-.aa-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); align-items: start; }
-.aa-rail {
-  position: sticky; top: 40px; max-height: calc(100vh - 40px); overflow-y: auto;
-  background: var(--aa-rail); border-right: 1px solid var(--aa-hairline);
-  padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
-}
-.aa-rail .aa-rail-label { color: var(--aa-muted); margin: 0 4px 8px; }
-.aa-rail a {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px; border-radius: 3px; color: var(--aa-ink); text-decoration: none;
-  font-size: 14px; font-weight: 500; border: 1px solid transparent;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  min-height: 44px;
-}
-.aa-rail a .aa-count { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; font-size: 12px; color: var(--aa-muted); }
-.aa-rail a:hover { border-color: var(--aa-hairline); background: var(--aa-card); }
-.aa-rail a.aa-active {
-  background: var(--aa-charcoal); color: var(--aa-canvas); border-color: var(--aa-charcoal);
-  box-shadow: inset 4px 0 0 0 var(--aa-amber), inset 4px 0 0 0 transparent;
-  position: relative;
-}
-.aa-rail a.aa-active::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
-  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
-}
-.aa-rail a.aa-active .aa-count { color: var(--aa-canvas); opacity: 0.75; }
-.aa-archive {
-  min-width: 0;
-  background-image:
-    linear-gradient(var(--aa-grid-24) 1px, transparent 1px),
-    linear-gradient(90deg, var(--aa-grid-24) 1px, transparent 1px),
-    linear-gradient(var(--aa-grid-144) 1px, transparent 1px),
-    linear-gradient(90deg, var(--aa-grid-144) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px, 144px 144px, 144px 144px;
-}
-
-/* ---- Film plates (cards) ---- */
-.aa-plate {
-  position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline);
-  border-radius: 3px; padding: 16px;
-}
-.aa-plate::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 3px 0 0 3px;
-  background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
-}
-.aa-plate.aa-rail-vermilion::before { background: var(--aa-vermilion); }
-.aa-plate.aa-rail-teal::before { background: var(--aa-teal); }
-.aa-plate.aa-rail-amber::before { background: var(--aa-amber); }
-
-/* ---- Buttons ---- */
-.aa-btn, button.aa-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--aa-btn-bg); color: var(--aa-btn-ink);
-  border: 1px solid var(--aa-btn-bg); border-bottom: 3px solid var(--aa-vermilion);
-  border-radius: 3px; padding: 6px 14px; font-size: 14px; font-weight: 500;
-  cursor: pointer; margin: 2px;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.aa-btn:hover, button.aa-btn:hover { opacity: 0.92; }
-.aa-btn:active, button.aa-btn:active { transform: translateY(1px); }
-.aa-btn:disabled, button.aa-btn:disabled { opacity: 0.5; cursor: default; }
-
-/* ---- Splash: T-03 -> LIFTOFF, once per session, ESC/click skips ---- */
-#aa-splash {
-  position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 16px;
-  background: var(--aa-canvas); color: var(--aa-ink); cursor: pointer;
-  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-#aa-splash.aa-done { opacity: 0; pointer-events: none; }
-#aa-splash .aa-splash-kicker { color: var(--aa-muted); }
-#aa-splash .aa-splash-beat {
-  font-family: "Space Grotesk", "Bahnschrift", sans-serif; font-weight: 700;
-  font-size: 56px; letter-spacing: -0.02em; line-height: 1;
-  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-#aa-splash.aa-beat .aa-splash-beat { opacity: 0.35; }
-#aa-splash .aa-splash-bar { width: 144px; height: 3px; background: var(--aa-well); overflow: hidden; }
-#aa-splash .aa-splash-bar i {
-  display: block; height: 100%; width: 33.3%;
-  background: linear-gradient(90deg, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%);
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-#aa-splash .aa-splash-skip { color: var(--aa-muted); }
-
-/* ---- Responsive + reduced motion ---- */
-@media (max-width: 767px) {
-  .aa-shell { grid-template-columns: 1fr; }
-  .aa-rail {
-    position: static; max-height: none; flex-direction: row; overflow-x: auto;
-    border-right: 0; border-bottom: 1px solid var(--aa-hairline); padding: 8px;
-    scrollbar-width: none;
-  }
-  .aa-rail::-webkit-scrollbar { display: none; }
-  .aa-rail .aa-rail-label { display: none; }
-  .aa-rail a { flex: none; white-space: nowrap; border: 1px solid var(--aa-hairline); }
-  .aa-telemetry { flex-wrap: wrap; height: auto; padding: 6px 12px; row-gap: 6px; }
-  .aa-telemetry .aa-status { order: 3; flex-basis: 100%; text-align: left; }
-  #aa-splash .aa-splash-beat { font-size: 40px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-}
-
-/* ---- Board-specific components (class names unchanged from generator) ---- */
-.app { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px; }
+body { background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: "Space Grotesk", Bahnschrift, "Noto Sans SC", sans-serif; letter-spacing: -0.01em; }
+.mono { font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, "Noto Sans SC", "PingFang SC", monospace; font-variant-numeric: tabular-nums; }
+.micro { font-family: "Space Grotesk", Bahnschrift, "Noto Sans SC", sans-serif; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; font-weight: 600; }
+/* Telemetry rail + tri-color stripe */
+.tristripe { display: flex; height: 3px; }
+.tristripe span { flex: 1; }
+.tristripe .s1 { background: var(--accent); }
+.tristripe .s2 { background: var(--amber); }
+.tristripe .s3 { background: var(--teal); }
+.rail { position: sticky; top: 0; z-index: 40; background: var(--rail); color: var(--rail-ink); border-bottom: 1px solid var(--line); }
+.rail-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 16px; max-width: 1060px; margin: 0 auto; }
+.rail-title { font-family: "Space Grotesk", Bahnschrift, "Noto Sans SC", sans-serif; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.rail .spacer { flex: 1; }
+.pal-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.pal-btn { min-height: 32px; border-radius: 999px; padding: 2px 10px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; background: transparent; color: inherit; border: 1px solid var(--line); cursor: pointer; opacity: 0.75; }
+.pal-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-ink); border-color: transparent; opacity: 1; }
+@media (max-width: 767px) { .pal-btn { min-height: 44px; } }
+.app { max-width: 1060px; margin: 0 auto; padding: 24px 20px 48px; background-image: linear-gradient(to right, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px), linear-gradient(to right, color-mix(in srgb, var(--line) 75%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--line) 75%, transparent) 1px, transparent 1px); background-size: 24px 24px, 24px 24px, 144px 144px, 144px 144px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; }
-.page-head h1 { font-size: 16px; font-weight: 700; margin: 0; line-height: 1.2; border-left: 4px solid var(--aa-vermilion); padding-left: 10px; }
-.asof { color: var(--aa-muted); font-size: 12px; }
-.asof b { color: var(--aa-ink); }
+.page-head .micro { color: var(--ink-3); }
+.page-head h1 { font-size: 22px; font-weight: 700; margin: 2px 0 0; line-height: 1.2; }
+.asof { color: var(--ink-3); font-size: 12px; }
+.asof b { color: var(--ink); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
-.stat { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 14px 16px; overflow: hidden; }
-.stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
 .stat .num { font-size: 24px; font-weight: 700; line-height: 1; }
-.stat .lbl { color: var(--aa-muted); font-size: 12px; margin-top: 5px; }
-.stat.warn .num { color: var(--aa-amber); }
-.stat.good .num { color: var(--aa-teal); }
+.stat .lbl { color: var(--ink-2); font-size: 12px; margin-top: 5px; }
+.stat.warn .num { color: var(--warn); }
+.stat.good .num { color: var(--ok); }
 /* Collapsible groups */
 details.group { margin-top: 28px; }
-details.group > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; scroll-margin-top: 56px; }
+details.group > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 details.group > summary::-webkit-details-marker { display: none; }
-details.group > summary .gtitle { font-size: 16px; font-weight: 700; font-family: "Space Grotesk", "Bahnschrift", "Noto Sans SC", sans-serif; letter-spacing: -0.02em; }
-details.group > summary .gcount { font-size: 12px; color: var(--aa-muted); font-weight: 400; }
-details.group > summary .chev { margin-left: 2px; color: var(--aa-muted); transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); display: inline-flex; }
-details.group[open] > summary .chev { transform: rotate(180deg); }
+details.group > summary .gtitle { font-size: 16px; font-weight: 700; font-family: "Space Grotesk", Bahnschrift, "Noto Sans SC", sans-serif; letter-spacing: -0.01em; }
+details.group > summary .gcount { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+details.group > summary .chev { margin-left: 2px; color: var(--ink-3); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); display: inline-flex; }
+details.group[open ] > summary .chev { transform: rotate(180deg); }
 details.group .gbody { margin-top: 10px; }
 details.help { margin-top: 8px; }
-details.help > summary { cursor: pointer; font-size: 12px; color: var(--aa-muted); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
+details.help > summary { cursor: pointer; font-size: 12px; color: var(--ink-3); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
 details.help > summary::-webkit-details-marker { display: none; }
-.help-body { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 12px 16px; font-size: 12px; color: var(--aa-muted); line-height: 1.65; margin-top: 8px; }
+.help-body { background: var(--dialog); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--ink-2); line-height: 1.65; margin-top: 8px; }
 .help-body p { margin: 0 0 6px; }
 .help-body p:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  details.group[open] .gbody, details.help[open] .help-body { animation: aa-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+  details.group[open ] .gbody, details.help[open ] .help-body { animation: fade-in 200ms ease; }
 }
-@keyframes aa-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   details.group > summary .chev { transition: none; }
   .ratio-fill { transition: none; }
 }
 /* Reminders */
 .reminders { display: grid; gap: 8px; }
-.reminders li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.55; background: var(--aa-soft-amber); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-amber); border-radius: 3px; padding: 12px 14px; list-style: none; }
+.reminders li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.55; background: var(--warn-soft); border-left: 3px solid var(--amber); border-radius: var(--radius); padding: 12px 14px; list-style: none; }
 .reminders ul { margin: 0; padding: 0; display: grid; gap: 8px; }
-.reminders li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--aa-amber); margin-top: 7px; }
+.reminders li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-top: 7px; }
 .reminders li b { font-weight: 700; }
-.reminders li .when { color: var(--aa-amber); font-weight: 700; white-space: nowrap; }
+.reminders li .when { color: var(--warn); font-weight: 700; white-space: nowrap; }
 /* Cards */
 .cards { display: grid; gap: 12px; }
-.card { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 16px 16px 16px 20px; overflow: hidden; }
-.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.card h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.card h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.card h3 .en { color: var(--ink-3); font-weight: 500; font-size: 12px; margin-left: 6px; }
 .quota { font-size: 14px; line-height: 1.6; margin: 6px 0 0; }
 .clamp1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: var(--aa-muted); }
-.meta .k { color: var(--aa-muted); margin-right: 5px; }
-.meta .cap-dots { letter-spacing: 2px; color: var(--aa-teal); font-size: 12px; }
-.meta .cap-dots .off { color: var(--aa-hairline); }
-.meta b.soon { color: var(--aa-vermilion); }
-.nextline { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--aa-muted); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.meta .k { color: var(--ink-3); margin-right: 5px; }
+.meta .cap-dots { letter-spacing: 2px; color: var(--ok); font-size: 12px; }
+.meta .cap-dots .off { color: var(--line); }
+.meta b.soon { color: var(--red); }
+.nextline { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 .nextline .tag { font-weight: 700; }
 .card-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 4px; }
 details.more { flex: 1; min-width: 0; }
-details.more > summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--aa-muted); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
+details.more > summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-3); text-decoration: underline dotted; text-underline-offset: 4px; display: inline-flex; align-items: center; list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more .quota { margin-top: 2px; }
 details.more .verify { margin-top: 8px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex: none; border: 1px solid var(--aa-hairline); background: var(--aa-well); color: var(--aa-muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 2px; white-space: nowrap; flex: none; }
 .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.pill.ok, .pill.info { background: var(--aa-soft-teal); color: var(--aa-teal); border-color: transparent; }
-.pill.todo { background: var(--aa-soft-amber); color: var(--aa-amber); border-color: transparent; }
-.pill.blocked { background: var(--aa-soft-vermilion); color: var(--aa-vermilion); border-color: transparent; }
-.pill.pending { background: var(--aa-well); color: var(--aa-muted); }
-.visit { font-size: 14px; font-weight: 700; color: var(--aa-vermilion); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px; flex: none; border-bottom: 2px solid transparent; }
-.visit:hover { border-bottom-color: var(--aa-vermilion); }
-.verify { background: var(--aa-soft-amber); border-left: 3px solid var(--aa-amber); border-radius: 3px; padding: 9px 12px; font-size: 14px; line-height: 1.55; color: var(--aa-ink); }
-.verify .tag { font-weight: 700; color: var(--aa-amber); margin-right: 6px; }
+.pill.ok, .pill.info { background: var(--ok-soft); color: var(--ok); }
+.pill.todo { background: var(--warn-soft); color: var(--warn); }
+.pill.blocked { background: var(--red-soft); color: var(--red); }
+.pill.pending { background: var(--idle-soft); color: var(--ink-2); }
+.visit { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; min-height: 40px; padding: 4px 2px; flex: none; }
+.visit:hover { text-decoration: underline; }
+.verify { background: var(--warn-soft); border-radius: var(--radius); padding: 9px 12px; font-size: 13px; line-height: 1.55; color: var(--ink); }
+.verify .tag { font-weight: 700; color: var(--warn); margin-right: 6px; }
 /* Relay summary dashboard */
-.rsum-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 10px; scroll-margin-top: 56px; }
+.rsum-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 10px; }
 .rsum-head h2 { font-size: 16px; font-weight: 700; margin: 0; }
-.rsum-asof { font-size: 12px; color: var(--aa-muted); }
+.rsum-asof { font-size: 12px; color: var(--ink-3); }
 .rsum-head details.help { margin: 0 0 0 auto; }
 .rsum-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.rsum-card { position: relative; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 14px 16px; overflow: hidden; }
-.rsum-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--aa-amber) 0 33.3%, var(--aa-teal) 33.3% 66.6%, var(--aa-vermilion) 66.6% 100%); }
+.rsum-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
 .rsum-num { font-size: 28px; font-weight: 700; line-height: 1; }
-.rsum-est { color: var(--aa-amber); font-size: 12px; font-weight: 700; margin-left: 4px; }
-.rsum-lbl { font-size: 14px; font-weight: 700; margin-top: 6px; }
-.rsum-sub { color: var(--aa-muted); font-size: 12px; margin-top: 5px; display: grid; gap: 2px; }
-.rsum-ic { width: 36px; height: 36px; border-radius: 3px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background: var(--aa-soft-teal); color: var(--aa-teal); }
-.rsum-ic.blue { background: var(--aa-soft-teal); color: var(--aa-teal); }
-.rsum-ic.amber { background: var(--aa-soft-amber); color: var(--aa-amber); }
+.rsum-est { color: var(--warn); font-size: 12px; font-weight: 700; margin-left: 4px; }
+.rsum-lbl { font-size: 13px; font-weight: 700; margin-top: 6px; }
+.rsum-sub { color: var(--ink-2); font-size: 12px; margin-top: 5px; display: grid; gap: 2px; }
+.rsum-ic { width: 36px; height: 36px; border-radius: 3px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background: var(--ok-soft); color: var(--ok); }
+.rsum-ic.blue { background: var(--ok-soft); color: var(--ok); }
+.rsum-ic.amber { background: var(--warn-soft); color: var(--warn); }
 .ratio { margin-top: 14px; }
-.ratio-lbls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; color: var(--aa-muted); }
-.ratio-bar { height: 10px; border-radius: 999px; background: var(--aa-well); overflow: hidden; margin-top: 6px; border: 1px solid var(--aa-hairline); }
-.ratio-fill { height: 100%; background: var(--aa-teal); border-radius: 999px; transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ratio-lbls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
+.ratio-bar { height: 6px; border-radius: 2px; background: var(--sunken); overflow: hidden; margin-top: 6px; }
+.ratio-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 .sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.sdot.ok { background: var(--aa-teal); }
-.sdot.pend { background: var(--aa-muted); }
-.sdot.drop { background: var(--aa-vermilion); }
+.sdot.ok { background: var(--ok); }
+.sdot.pend { background: var(--ink-3); }
+.sdot.drop { background: var(--red); }
 .rsum-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.rsum-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--aa-hairline); background: var(--aa-card); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 700; }
-.rsum-total { font-size: 12px; color: var(--aa-muted); }
+.rsum-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: 2px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.rsum-total { font-size: 12px; color: var(--ink-3); }
 .rsum-rows { display: grid; gap: 8px; margin-top: 14px; }
-.rsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; background: var(--aa-card); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-teal); border-radius: 3px; padding: 11px 14px; font-size: 14px; }
+.rsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; font-size: 13px; }
 .rsum-row .nm { font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
-.rsum-row .nm a { color: var(--aa-teal); text-decoration: none; }
-.rsum-row .dim { color: var(--aa-muted); }
+.rsum-row .nm a { color: var(--accent); text-decoration: none; }
+.rsum-row .dim { color: var(--ink-2); }
 .rsum-row span.rsum-est { margin-left: 4px; }
 /* Groups, folds, misc */
-details.fold { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 6px 16px 12px; margin-top: 12px; }
-details.fold > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--aa-muted); display: flex; align-items: center; list-style: none; }
+details.fold { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 16px 12px; margin-top: 12px; }
+details.fold > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; list-style: none; }
 details.fold > summary::-webkit-details-marker { display: none; }
 .fold-cards { display: grid; gap: 12px; margin-top: 10px; }
-.dead-list { margin: 4px 0 2px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--aa-muted); line-height: 1.6; }
-.dead-list b { color: var(--aa-ink); }
-.risk-band { background: var(--aa-soft-vermilion); border-left: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; line-height: 1.6; }
-.risk-band b { color: var(--aa-vermilion); }
+.dead-list { margin: 4px 0 2px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.dead-list b { color: var(--ink); }
+.risk-band { background: var(--red-soft); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+.risk-band b { color: var(--red); }
 .limited-band { display: grid; gap: 10px; }
-.limited-item { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-left: 3px solid var(--aa-vermilion); border-radius: 3px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 14px; line-height: 1.55; }
-.limited-item .d { font-weight: 700; color: var(--aa-vermilion); white-space: nowrap; }
+.limited-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; font-size: 14px; line-height: 1.55; }
+.limited-item .d { font-weight: 700; color: var(--red); white-space: nowrap; }
 .limited-item .t { font-weight: 700; }
-.limited-item .desc { color: var(--aa-muted); }
-.defmod { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-.defmod-card { background: var(--aa-card); border: 1px solid var(--aa-hairline); border-radius: 3px; padding: 14px 16px; }
-.defmod-card .tag { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--aa-teal); }
-.defmod-card.warn .tag { color: var(--aa-vermilion); }
-.defmod-card .model { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; font-size: 16px; font-weight: 700; margin-top: 6px; }
-.defmod-card p { margin: 6px 0 0; font-size: 12px; color: var(--aa-muted); line-height: 1.65; }
-.notes-body { display: grid; gap: 10px; font-size: 12px; color: var(--aa-muted); line-height: 1.65; }
+.limited-item .desc { color: var(--ink-2); }
+.notes-body { display: grid; gap: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.65; }
 .notes-body p { margin: 0; }
 .notes-body .gwrow { display: flex; flex-wrap: wrap; gap: 6px 24px; }
-.notes-body .k { color: var(--aa-muted); margin-right: 6px; }
-.notes-body code { font-family: "JetBrains Mono", "Cascadia Mono", "Noto Sans SC", "PingFang SC", ui-monospace, monospace; font-size: 14px; background: var(--aa-well); padding: 2px 7px; border-radius: 3px; word-break: break-all; color: var(--aa-ink); }
+.notes-body .k { color: var(--ink-3); margin-right: 6px; }
+.notes-body code { font-family: "JetBrains Mono", "Cascadia Mono", monospace; font-size: 13px; background: var(--sunken); padding: 2px 7px; border-radius: 2px; word-break: break-all; color: var(--ink); }
+/* 默认模型 (fixed display block, mirrors the in-app board) */
+.defaults { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-top: 24px; }
+.defaults .micro { color: var(--ink-3); }
+.defaults ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.defaults li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; line-height: 1.6; }
+.defaults .mname { font-weight: 700; word-break: break-all; }
+.defaults .bdg { font-size: 12px; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
+.defaults .bdg.ok { background: var(--ok); color: var(--bg); }
+.defaults .bdg.warn { background: var(--warn-soft); color: var(--warn); }
+.defaults .ddesc { color: var(--ink-2); }
 @media (max-width: 720px) {
   .app { padding: 20px 14px 40px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .rsum-num { font-size: 20px; }
   .rsum-card { padding: 12px; }
-  .rsum-cards { grid-template-columns: 1fr; }
 }
-
-</style>
+ </style>
 </head>
 <body>
-<div id="aa-splash" role="dialog" aria-label="开屏">
-  <div class="aa-splash-beat">T-03</div>
-  <div class="aa-splash-bar"><i></i></div>
-  <div class="aa-splash-skip aa-micro">ESC / 点击跳过</div>
+<header class="rail">
+<div class="tristripe" aria-hidden="true"><span class="s1"></span><span class="s2"></span><span class="s3"></span></div>
+<div class="rail-in">
+<span class="rail-title">免费额度追踪看板</span>
+<span class="spacer"></span>
+<div class="pal-group" role="group" aria-label="色板切换">
+<button type="button" class="pal-btn" data-pal="rl01" aria-pressed="false">RL-01</button>
+<button type="button" class="pal-btn" data-pal="rl02" aria-pressed="false">RL-02</button>
+<button type="button" class="pal-btn" data-pal="rl03" aria-pressed="false">RL-03</button>
+<button type="button" class="pal-btn" data-pal="rl04" aria-pressed="false">RL-04</button>
+<button type="button" class="pal-btn" data-pal="auto" aria-pressed="false">AUTO</button>
 </div>
-<header class="aa-telemetry">
-  <div class="aa-brand"><span class="aa-mark">免费额度追踪看板</span></div>
-<div class="palette" role="group" aria-label="色板切换">
-  <button type="button" data-pal="rl-01" aria-pressed="false">RL-01</button>
-  <button type="button" data-pal="rl-02" aria-pressed="false">RL-02</button>
-  <button type="button" data-pal="rl-03" aria-pressed="false">RL-03</button>
-  <button type="button" data-pal="rl-04" aria-pressed="false">RL-04</button>
-  <button type="button" data-pal="auto" aria-pressed="true">AUTO</button>
 </div>
-  <div class="aa-status">每日快照</div>
 </header>
-<div class="aa-shell">
-<nav class="aa-rail" aria-label="看板索引">
-  <p class="aa-rail-label aa-micro">INDEX</p>
-  <a href="#rsum">中转站汇总</a>
-  <a href="#defmod">默认模型</a>
-  <a href="#g-reminders">提醒 <span class="aa-count">9</span></a>
-  <a href="#g-todo">待处理平台 <span class="aa-count">15</span></a>
-  <a href="#g-ready">已可用平台 <span class="aa-count">4</span></a>
-  <a href="#g-limited">限时事件 <span class="aa-count">15</span></a>
-  <a href="#g-relays">第三方中转 · 每日签到 <span class="aa-count">30</span></a>
-  <a href="#g-dead">已下线 <span class="aa-count">3</span></a>
-  <a href="#g-notes">数据说明</a>
-</nav>
-<main class="app aa-archive">
+<main class="app">
 <header class="page-head">
-<h1>免费额度追踪看板</h1>
-<div class="asof">数据截至 <b>2026-12-04</b></div>
+<div><h1>免费额度追踪看板</h1></div>
+<div class="asof">数据截至 <b>2026-12-06</b></div>
 </header>
 
 <section class="stats" aria-label="总览">
-<div class="stat good"><div class="num mono">1</div><div class="lbl">已领取 · 可直接调用</div></div>
-<div class="stat warn"><div class="num mono">15</div><div class="lbl">待处理平台</div></div>
-<div class="stat"><div class="num mono">29</div><div class="lbl">免费目录模型数（8 个平台）</div></div>
-<div class="stat"><div class="num mono">10</div><div class="lbl">已接入统一网关的模型</div></div>
+<div class="stat good"><div class="num mono">1</div><div class="lbl">已领取可用</div></div>
+<div class="stat warn"><div class="num mono">24</div><div class="lbl">待处理平台</div></div>
+<div class="stat"><div class="num mono">29</div><div class="lbl">免费模型数</div></div>
+<div class="stat"><div class="num mono">10</div><div class="lbl">已接入网关</div></div>
 </section>
 
-<section class="defmod" aria-label="默认模型" id="defmod">
-<div class="defmod-card"><span class="tag">日常默认</span><div class="model">zhipu-glm-4.7-flash</div><p>智谱 GLM-4.7-Flash，普惠模型永久免费。日常调用默认走这一条。</p></div>
-<div class="defmod-card warn"><span class="tag">硬推理 / 编码专用</span><div class="model">groq-gpt-oss-120b</div><p>Groq GPT-OSS 120B 只留给硬推理或编码。据 Groq 12月1日邮件通知，12月14日起全部免费模型收紧为 10 次/分钟、100 次/天（Token 上限不变），本模型每日上限将从 1000 次降至 100 次；官方限额页 12月5日复核仍显示旧值，12月14日前后复核。</p></div>
-</section>
-
-<div class="rsum-head"><h2>中转站汇总</h2><span class="rsum-asof">数据截至 2026-12-04</span><details class="help"><summary>说明</summary><div class="help-body"><p>总余额：各站当前余额之和，按币种分开计。美元站（$）加总；人民币站（南梁 ¥）与站内刀站（万家灯火）不换算成美元、不编汇率，单独列示。本期：美元 $110.10（DoCode $100.00 + TokenForge PAYG $10.10；AgentRouter、快跑API、orbitix 余额均为 $0.00），人民币 ¥0.31（维云注册赠送 ¥0.01 + Factory.pub ¥0.304336，精确值 ¥0.314336），站内刀 —（DoCode 实测钱包为美元计价 $100.00，非站内刀）。</p><p>累计领取：注册奖励 + 签到所得之和，只算已经到账的。AgentRouter 宣称的 $100 注册赠金未到账，不计入，累计领取为 $0.00。维云注册赠送 ¥0.01、Factory.pub 初始额度 ¥0.25 与今日签到 ¥0.054336 已到账，计入人民币累计领取 ¥0.31（精确值 ¥0.314336）。美元累计领取 $100.10（DoCode 注册到账 $100.00 + TokenForge 今日每日奖励 $0.10）；TokenForge 的 $10.00 PAYG 底额来源疑似注册赠金、未核实，不计入累计领取。未注册站的累计领取为 —（未知，不是 0）。</p><p>已用总额：优先用各站页面显示的已用/消费额；没有任何一站提供该数字时，按“累计领取 − 当前余额”推算，并逐站/总额标注“推算”。本期：美元站中 TokenForge 已用记为 —（$10.00 底额来源未核实，无法按累计领取−余额推算），其余美元站累计领取与余额均为 $0，推算结果 $0.00；人民币站推算结果 ¥0.00。注意：余额可能因过期、扣减等原因下降（南梁曾出现余额 ¥11.23→¥1.03 的不明下跌），推算值只是近似，见 checkin_log.md 口径说明。</p><p>分站明细：每站一行——余额、累计领取、已用、最近签到时间、状态。未注册站余额/领取/已用为 —，最近签到为“未签到”。数字为 null 时渲染为 —；数字 0 渲染为 $0.00（不要把 0 写成 —）。</p><p>计数：已注册 7 / 待注册 19 / 已放弃·不可用 4，三数之和 30，与 relays 数组长度一致。</p><p>滞后说明：仪表数据截至最近一次签到；看板每天 12:46 更新，签到每天 14:00 跑，因此仪表比最新签到滞后约一天（当日 14:00 的签到要到次日 12:46 的看板更新才进仪表）。数据截至日期以 relaySummary.asOf 为准，渲染时在仪表下方小字注明。</p><p>币种字段：balanceCurrency 取值 usd / cny / site（站内刀）/ unknown（额度单位未注明或币种未核实）。unknown 的站余额为 null，渲染为 —，不要猜币种。</p><p>数据截至 2026-12-04（board-state.md 最后更新 2026-12-04 20:00；checkin_log.md 基线 2026-12-04 16:00，试运行 17:30，维云与 Factory.pub 注册 19:51–19:53，TokenForge 注册 19:56–19:57，DoCode 注册 20:08）。首次自动签到尚未发生（daily-relay-checkin 首跑 2026-12-05 14:00）；维云注册赠送 ¥0.01、Factory.pub 初始额度 ¥0.25 与今日签到 ¥0.054336、TokenForge 今日每日奖励 $0.10、DoCode 注册到账 $100.00 已计入。AgentRouter 试运行所见余额 $125 待次日 12:46 看板更新时统一重算。</p><p>2026-12-04 已有签到：Factory.pub 19:55 +¥0.054336，TokenForge 19:59 +$0.10；维云今日签到失败（站内接口 403），明日 14:00 再试；另 17:30 试运行 AgentRouter 重登签到，余额无变化。每日 14:00 自动签到首跑 2026-12-05 14:00。DoCode 已注册但无每日签到/抽奖入口，不进每日签到名单。</p><p>已注册 = 已有账号（AgentRouter，GitHub 账号 github_856117；快跑API，用户名 ttksdhz，2026-12-04 注册，余额 $0.00；orbitix，GitHub 账号 3380234401，2026-12-04 注册，余额 $0.00；维云，GitHub 账号 ttksdhz，2026-12-04 注册，余额 ¥0.01；Factory.pub，GitHub 账号 ttksdhz，2026-12-04 注册，余额 ¥0.30；TokenForge，GitHub 账号 ttksdhz，2026-12-04 注册，余额 $10.10；DoCode，用户名 ttksdhz，2026-12-04 注册，余额 $100.00）。</p><p>待注册 = 未注册，包括 JustDoWork 与 MotoMoto（2026-12-04 注册尝试均失败：站点无法访问，先跳过）与 7 个需 LinuxDO 账号的站（用户是否已有 LinuxDO 账号待确认）。</p><p>已放弃·不可用 = apikey.casa（用户 2026-12-04 决定放弃，仅支持邀请注册）、AnyRouter（注册已关闭）、happycoding（域名解析失败、无法访问）、南梁（无账号、注册需邀请码）。</p></div></details></div>
-<section aria-label="中转站汇总" id="rsum">
+<div class="rsum-head"><h2>中转站汇总</h2><span class="rsum-asof">数据截至 2026-12-06</span><details class="help"><summary>说明</summary><div class="help-body"><p>总余额：各站当前余额之和，按币种分开计。美元站（$）加总；人民币站与站内刀站不换算成美元、不编汇率，单独列示。本期：美元 $260.10（AgentRouter $150.00 + DoCode $100.00 + TokenForge $10.10；快跑API、orbitix 余额均为 $0.00），人民币 ¥0.36（维云 ¥0.01 + Factory.pub ¥0.348336），站内刀 —（DoCode 实测钱包为美元计价 $100.00，非站内刀）。</p><p>累计领取：注册奖励 + 签到所得之和，只算已经到账的。AgentRouter $100 注册赠金已到账（12-04 试运行余额 $125 构成已核实：$100 注册赠金 + $25 当日签到；12-05 再 +$25），累计领取美元 $250.10（AgentRouter $150.00 + DoCode $100.00 + TokenForge 每日奖励 $0.10）；TokenForge 的 $10.00 PAYG 底额来源疑似注册赠金、未核实，不计入累计领取。人民币累计领取 ¥0.36（维云注册赠送 ¥0.01 + Factory.pub 初始 ¥0.25 + 签到 ¥0.054336 + ¥0.043666，精确值 ¥0.358002）。未注册站的累计领取为 —（未知，不是 0）。</p><p>已用总额：优先用各站页面显示的已用/消费额；没有的按“累计领取 − 当前余额”推算，并逐站/总额标注“推算”。本期不含推算：各已注册站的已用均取自站页面显示的消费额（美元站均为 $0.00，人民币站均为 ¥0.00）；TokenForge 已用记为 —（$10.00 底额来源未核实，无法推算）。注意：余额可能因过期、扣减等原因下降（南梁曾出现余额 ¥11.23→¥1.03 的不明下跌），推算值只是近似，见 checkin_log.md 口径说明。</p><p>分站明细：每站一行——余额、累计领取、已用、最近签到时间、状态。未注册站余额/领取/已用为 —，最近签到为“未签到”。数字为 null 时渲染为 —；数字 0 渲染为 $0.00（不要把 0 写成 —）。</p><p>计数：已注册 7 / 待注册 19 / 已放弃·不可用 4，三数之和 30，与 relays 数组长度一致。分桶定义见 counts.definitions。</p><p>滞后说明：仪表数据截至最近一次签到；看板每天 12:46 更新，签到每天 14:00 跑，因此仪表比最新签到滞后约一天（当日 14:00 的签到要到次日 12:46 的看板更新才进仪表）。数据截至日期以 relaySummary.asOf 为准，渲染时在仪表下方小字注明。</p><p>币种字段：balanceCurrency 取值 usd / cny / site（站内刀）/ unknown（额度单位未注明或币种未核实）。unknown 的站余额为 null，渲染为 —，不要猜币种。</p><p>数据截至 2026-12-06（board-state.md；checkin_log.md 最近一次签到 2026-12-05 14:00）。仪表比最新签到滞后约一天：当日 14:00 的签到要到次日 12:46 的看板更新才进仪表。</p><p>最近一次签到 2026-12-05 14:00：AgentRouter +$25.00（余额 $150.00），Factory.pub +¥0.043666（余额 ¥0.35）；快跑API 与 orbitix 再次确认站内无每日签到入口；维云 Cloudflare Turnstile 人机验证失败未签到；TokenForge 登录会话失效未领取，需用户重新登录。DoCode 无每日签到，不进签到名单。</p><p>已注册 = 已有账号（目前 7 站：AgentRouter、快跑API、orbitix、维云、Factory.pub、TokenForge、DoCode）。</p><p>待注册 = 未注册（19 站，含 JustDoWork、MotoMoto、TaBiAI、GoRouter、ZeroCat、Codex Relay 等 12-04 注册尝试失败/跳过的站，以及 7 个需 LinuxDO 账号的站——用户是否已有 LinuxDO 账号待确认）。</p><p>已放弃·不可用 = apikey.casa（用户 2026-12-04 决定放弃，仅支持邀请注册）、AnyRouter（注册已关闭）、happycoding（域名解析失败、无法访问）、南梁（无账号、注册需邀请码）。</p></div></details></div>
+<section aria-label="中转站汇总">
 <div class="rsum-cards">
-<div class="rsum-card"><div class="rsum-ic "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div><div class="rsum-num mono">$110.10</div><div class="rsum-lbl">总余额</div><div class="rsum-sub"><span>人民币站 ¥0.31</span></div></div><div class="rsum-card"><div class="rsum-ic blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></div><div class="rsum-num mono">$100.10</div><div class="rsum-lbl">累计领取</div><div class="rsum-sub"><span>人民币站 ¥0.31</span></div></div><div class="rsum-card"><div class="rsum-ic amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/></svg></div><div class="rsum-num mono">$0.00<span class="rsum-est">（推算）</span></div><div class="rsum-lbl">已用总额</div><div class="rsum-sub"><span>人民币站 ¥0.00</span></div></div>
+<div class="rsum-card"><div class="rsum-ic "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div><div class="rsum-num mono">$260.10</div><div class="rsum-lbl">总余额</div><div class="rsum-sub"><span>人民币站 ¥0.36</span></div></div><div class="rsum-card"><div class="rsum-ic blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></div><div class="rsum-num mono">$250.10</div><div class="rsum-lbl">累计领取</div><div class="rsum-sub"><span>人民币站 ¥0.36</span></div></div><div class="rsum-card"><div class="rsum-ic amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/></svg></div><div class="rsum-num mono">$0.00</div><div class="rsum-lbl">已用总额</div><div class="rsum-sub"><span>人民币站 ¥0.00</span></div></div>
 </div>
 <div class="ratio">
-<div class="ratio-lbls"><span>已用 <b class="mono">$0.00</b>（含推算）</span><span>剩余余额 <b class="mono">$110.10</b></span></div>
+<div class="ratio-lbls"><span>已用 <b class="mono">$0.00</b></span><span>剩余余额 <b class="mono">$260.10</b></span></div>
 <div class="ratio-bar" role="img" aria-label="已用占已用与余额合计的 0%"><div class="ratio-fill" style="width:0%"></div></div>
 </div>
-<div class="rsum-chips"><span class="rsum-chip"><span class="sdot ok"></span>已注册 <b class="mono">7</b></span><span class="rsum-chip"><span class="sdot pend"></span>待注册 <b class="mono">19</b></span><span class="rsum-chip"><span class="sdot drop"></span>已放弃·不可用 <b class="mono">4</b></span><span class="rsum-total">共 30 站</span></div>
+<div class="rsum-chips"><span class="rsum-chip"><span class="sdot ok"></span>已注册 <b class="mono">7</b></span><span class="rsum-chip"><span class="sdot pend"></span>待注册 <b class="mono">19</b></span><span class="rsum-chip"><span class="sdot drop"></span>已放弃 <b class="mono">4</b></span><span class="rsum-total">共 30 站</span></div>
 <div class="rsum-rows">
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://agentrouter.org" target="_blank" rel="noopener">AgentRouter</a></span><span class="dim">余额 <b class="mono">$0.00</b></span><span class="dim">累计领取 <b class="mono">$0.00</b></span><span class="dim">已用 <b class="mono">$0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $0.00</span></div>
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://orbitix.site" target="_blank" rel="noopener">orbitix</a></span><span class="dim">余额 <b class="mono">$0.00</b></span><span class="dim">累计领取 <b class="mono">$0.00</b></span><span class="dim">已用 <b class="mono">$0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $0.00</span></div>
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://kuaipao.ai" target="_blank" rel="noopener">快跑API</a></span><span class="dim">余额 <b class="mono">$0.00</b></span><span class="dim">累计领取 <b class="mono">$0.00</b></span><span class="dim">已用 <b class="mono">$0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $0.00</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://agentrouter.org" target="_blank" rel="noopener">AgentRouter</a></span><span class="dim">余额 <b class="mono">$150.00</b></span><span class="dim">累计领取 <b class="mono">$150.00</b></span><span class="dim">已用 <b class="mono">$0.00</b></span><span class="dim">最近签到 2026-12-05 14:00</span><span class="dim">已注册 · 余额 $150.00</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://orbitix.site" target="_blank" rel="noopener">orbitix</a></span><span class="dim">余额 <b class="mono">$0.00</b></span><span class="dim">累计领取 <b class="mono">$0.00</b></span><span class="dim">已用 <b class="mono">$0.00</b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $0.00</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://kuaipao.ai" target="_blank" rel="noopener">快跑API</a></span><span class="dim">余额 <b class="mono">$0.00</b></span><span class="dim">累计领取 <b class="mono">$0.00</b></span><span class="dim">已用 <b class="mono">$0.00</b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $0.00</span></div>
       <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://tokenforge.ai.studio" target="_blank" rel="noopener">TokenForge</a></span><span class="dim">余额 <b class="mono">$10.10</b></span><span class="dim">累计领取 <b class="mono">$0.10</b></span><span class="dim">已用 <b class="mono">—</b></span><span class="dim">最近签到 2026-12-04 19:59</span><span class="dim">已注册 · 余额 $10.10</span></div>
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://docode.cc" target="_blank" rel="noopener">DoCode</a></span><span class="dim">余额 <b class="mono">$100.00</b></span><span class="dim">累计领取 <b class="mono">$100.00</b></span><span class="dim">已用 <b class="mono">$0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $100.00</span></div>
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://vsllm.cc" target="_blank" rel="noopener">维云模型开放平台</a></span><span class="dim">余额 <b class="mono">¥0.01</b></span><span class="dim">累计领取 <b class="mono">¥0.01</b></span><span class="dim">已用 <b class="mono">¥0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 ¥0.01</span></div>
-      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://factory.pub" target="_blank" rel="noopener">Factory.pub</a></span><span class="dim">余额 <b class="mono">¥0.30</b></span><span class="dim">累计领取 <b class="mono">¥0.30</b></span><span class="dim">已用 <b class="mono">¥0.00<span class="rsum-est">推算</span></b></span><span class="dim">最近签到 2026-12-04 19:55</span><span class="dim">已注册 · 余额 ¥0.30</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://docode.cc" target="_blank" rel="noopener">DoCode</a></span><span class="dim">余额 <b class="mono">$100.00</b></span><span class="dim">累计领取 <b class="mono">$100.00</b></span><span class="dim">已用 <b class="mono">$0.00</b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 $100.00</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://vsllm.cc" target="_blank" rel="noopener">维云模型开放平台</a></span><span class="dim">余额 <b class="mono">¥0.01</b></span><span class="dim">累计领取 <b class="mono">¥0.01</b></span><span class="dim">已用 <b class="mono">¥0.00</b></span><span class="dim">最近签到 未签到</span><span class="dim">已注册 · 余额 ¥0.01</span></div>
+      <div class="rsum-row"><span class="nm"><span class="sdot ok"></span><a href="https://factory.pub" target="_blank" rel="noopener">Factory.pub</a></span><span class="dim">余额 <b class="mono">¥0.35</b></span><span class="dim">累计领取 <b class="mono">¥0.35</b></span><span class="dim">已用 <b class="mono">¥0.00</b></span><span class="dim">最近签到 2026-12-05 14:00</span><span class="dim">已注册 · 余额 ¥0.35</span></div>
 </div>
 </section>
 
-<details class="group" open id="g-reminders"><summary><span class="gtitle">提醒</span><span class="gcount">9</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>按紧急程度排序：先是 3 天内到期的截止日，再是今日已下线的通知、持续失效的密钥与 Groq 免费档收紧，最后是 12 月内陆续到期的日子。</p></div></details><div class="gbody"><section class="reminders" aria-label="过期与待办提醒"><ul>
-<li><span class="dot"></span><span><b>临近截止 · 12-07（3 天后）</b> —— 微信小程序云开发 hy4-preview 文本模型下线；火山引擎方舟 Coding Plan glm-5.4 八折结束（23:59:59 截止，属折扣活动，非免费档）。 <span class="when">12-07</span></span></li>
+<section class="defaults" aria-label="默认模型"><span class="micro">默认模型</span><ul><li><span class="mname mono">zhipu-glm-4.7-flash</span><span class="bdg ok">日常默认 · 永久免费</span><span class="ddesc">智谱 GLM-4.7-Flash，普惠模型永久免费，日常调用先用它。</span></li><li><span class="mname mono">groq-gpt-oss-120b</span><span class="bdg warn">硬推理 / 编码专用</span><span class="ddesc">12 月 14 日起每天 100 次（由 1,000 次收紧，Token 上限不变）；据 Groq 12 月 1 日邮件通知，官方 rate-limits 页截至 2026-12-05 复核仍显示旧限额，需在 12 月 14 日前后复核。</span></li></ul></section>
+<details class="group" open><summary><span class="gtitle">提醒</span><span class="gcount">11</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>按紧急程度排序：先是 3 天内到期的截止日，再是今日已下线的通知、持续失效的密钥与 Groq 免费档收紧，最后是 12 月内陆续到期的日子。</p></div></details><div class="gbody"><section class="reminders" aria-label="过期与待办提醒"><ul>
+<li><span class="dot"></span><span><b>临近截止 · 12-06（今天）</b> —— TRAE 中国版新用户 MiniMax-M4 免费体验今日 23:59 结束。 <span class="when">12-06</span></span></li>
+ <li><span class="dot"></span><span><b>临近截止 · 12-07（明天）</b> —— 微信小程序云开发 hy4-preview 文本模型下线；火山引擎方舟 Coding Plan glm-5.4 八折结束（23:59:59 截止，属折扣活动，非免费档）；Opper Kolibri 1.1 免费约结束；Fireworks Glimmer 30B 免费训练结束（太平洋时间）。 <span class="when">12-07</span></span></li>
  <li><span class="dot"></span><span><b>近期截止 · 12-08（4 天后）</b> —— Hetzner Inference API 免费实验结束（已停发新 access token，仅存量用户可用到 12-08）；Kimi for Science 第一批申请截止。 <span class="when">12-08</span></span></li>
- <li><span class="dot"></span><span><b>已下线 · 硅基流动 Xing4.0-29B 已于今日下线</b> —— 此前预报现已生效，硅基流动免费模型由 15 个减至 14 个；Xing4.1-Preview 仍免费至 2026-12-15。 <span class="when">今日生效</span></span></li>
- <li><span class="dot"></span><span><b>最紧急 · SiliconFlow 密钥失效中</b> —— 应用里存的密钥带空格、被平台判定无效，这条线路目前全靠自动故障转移到 Groq 撑着。需重新粘贴不含空格的密钥。 <span class="when">尽快重贴</span></span></li>
+ <li><span class="dot"></span><span><b>近期截止 · 12-11</b> —— Openference Qwen4-35B-A3B-Uncensored-Free 免费结束。 <span class="when">12-11</span></span></li>
  <li><span class="dot"></span><span><b>重要变化 · Groq 免费档 12 月 14 日起大幅收紧</b> —— 全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD）；网关主力 groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。来源为 Groq 12 月 1 日邮件通知；官方 rate-limits 页 12 月 4 日复核仍显示旧限额（30 RPM / 1000 次每天），需在 12 月 14 日前后于控制台复核。 <span class="when">12-14 生效</span></span></li>
- <li><span class="dot"></span><span><b>临近截止 · 12-15</b> —— packet.ai Token Factory 免费结束；硅基流动 Xing4.1-Preview 免费结束。 <span class="when">12-15</span></span></li>
+ <li><span class="dot"></span><span><b>临近截止 · 12-15</b> —— packet.ai Token Factory 免费结束；硅基流动 Xing4.1-Preview 免费结束；天翼 AI 10 亿 Token 资源包券领取截止。 <span class="when">12-15</span></span></li>
+ <li><span class="dot"></span><span><b>近期截止 · 12-28</b> —— Inception Mercury API 与控制台下线，1 亿赠金须此前用完，集成须提前迁移。 <span class="when">12-28</span></span></li>
  <li><span class="dot"></span><span><b>临近截止 · 12-31</b> —— 七牛云 Conatus、腾讯云 TokenHub 新人包、硅基流动 ¥16 代金券、超算互联网新人 1 亿 Token、移动云 MobileClaw 到期；微信小程序云开发成长计划二期报名截止。 <span class="when">12-31</span></span></li>
+ <li><span class="dot"></span><span><b>最紧急 · SiliconFlow 密钥失效中</b> —— 应用里存的密钥带空格、被平台判定无效，这条线路目前全靠自动故障转移到 Groq 撑着。需重新粘贴不含空格的密钥。 <span class="when">尽快重贴</span></span></li>
  <li><span class="dot"></span><span><b>智谱还差 500 万 tokens 没解锁</b> —— 完成实名认证即可到账，认证前赠送包其余部分已可用。 <span class="when">有空就办</span></span></li>
  <li><span class="dot"></span><span><b>Gemini 密钥还没领</b> —— 卡在 Google 年龄验证，验证通过后才能创建 API 密钥接入网关。 <span class="when">需本人操作</span></span></li>
 </ul></section></div></details>
-<details class="group" id="g-todo"><summary><span class="gtitle">待处理平台</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="待处理平台">
-<article class="card"><div class="card-head"><h3>SiliconFlow 硅基流动</h3><span class="pill todo"><span class="dot"></span>待处理 · 密钥异常</span></div><p class="quota clamp1">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">旗舰模型</span>Qwen3 系列</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在「免费 API 统一调用」应用里重新粘贴 SiliconFlow 密钥，注意不要带空格（现在这条线路靠故障转移到 Groq）；另有 ¥16 代金券可领，领取截止 2026-12-31。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.siliconflow.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Google Gemini</h3><span class="pill blocked"><span class="dot"></span>受阻 · 年龄验证未完成</span></div><p class="quota clamp1">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。</p><div class="meta"><span><span class="k">旗舰模型</span>Gemini 4 Hydrogen</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>先完成 Google 账号年龄验证，通过后创建 Gemini API 密钥并填进应用。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://aistudio.google.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>OpenRouter</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">旗舰模型</span>多模型聚合（:free 共 12 个）</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 OpenRouter 并领取 :free 免费模型额度；未充值时每天 50 次，累计充值 ≥$10 后升至 1000 次/天。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://openrouter.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>蚂蚁百灵</h3><span class="pill pending"><span class="dot"></span>待领取 · 每月刷新</span></div><p class="quota clamp1">每月 1 日自动发放 10 元模型抵扣券，当月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>Ling 百灵系列</span><span>截止 <b class="">每月发放 · 当月有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>每月 1 日后查看账户，抵扣券自动到账，当月内使用。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每月 1 日自动发放 10 元模型抵扣券，当月有效。</p><div class="meta"><span><span class="k">类型</span>每月免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://developer.ant-ling.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>百度千帆</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">ERNIE-Speed / Lite 长期免费；另有新人额度：每模型 100 万 Token，3 个月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>ERNIE-Speed / Lite</span><span>截止 <b class="">无截止 · 长期免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册百度智能云账号，领取新人额度（每模型 100 万 Token，3 个月有效）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">ERNIE-Speed / Lite 长期免费；另有新人额度：每模型 100 万 Token，3 个月有效。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.baidu.com/product/qianfan.html" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>腾讯云 TokenHub</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">混元 Lite 长期免费；另有新人包：每模型 100 万 Token，有效期 1 年（活动至 2026-12-31）。</p><div class="meta"><span><span class="k">旗舰模型</span>混元 Lite</span><span>截止 <b class="soon">新人包活动至 2026-12-31</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册腾讯云并领取新人包（活动至 2026-12-31）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">混元 Lite 长期免费；另有新人包：每模型 100 万 Token，有效期 1 年（活动至 2026-12-31）。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.tencent.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Cloudflare Workers AI</h3><span class="pill pending"><span class="dot"></span>待领取 · 每日刷新</span></div><p class="quota clamp1">每天 10,000 Neurons 免费额度，UTC 00:00 重置。</p><div class="meta"><span><span class="k">旗舰模型</span>多家开源模型</span><span>截止 <b class="">无截止 · 每日重置</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 Cloudflare 账号，开通 Workers AI 后即可使用每日免费额度。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每天 10,000 Neurons 免费额度，UTC 00:00 重置。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://dash.cloudflare.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>魔搭 ModelScope 每日魔粒</h3><span class="pill pending"><span class="dot"></span>待领取 · 每日刷新</span></div><p class="quota clamp1">每日登录送 200 魔粒（当日有效），绑定已实名阿里云账号再加 50 魔粒/天；每次调用约 0.5–2 魔粒。OpenAI 兼容接口 api-inference.modelscope.cn/v1，可调用 DeepSeek、GLM、Kimi、Qwen 等开源模型。领取条件：注册 + 验证邮箱 + 绑定完成实名的阿里云账号，无需绑卡。</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek / GLM / Kimi / Qwen 等开源模型</span><span>截止 <b class="">每日刷新 · 当日有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册并验证邮箱，绑定已实名阿里云账号后，每日登录领取 200 + 50 魔粒（当日有效，记得当天用掉）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日登录送 200 魔粒（当日有效），绑定已实名阿里云账号再加 50 魔粒/天；每次调用约 0.5–2 魔粒。OpenAI 兼容接口 api-inference.modelscope.cn/v1，可调用 DeepSeek、GLM、Kimi、Qwen 等开源模型。领取条件：注册 + 验证邮箱 + 绑定完成实名的阿里云账号，无需绑卡。</p><div class="meta"><span><span class="k">类型</span>每日免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://modelscope.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>智谱开放平台</h3><span class="pill todo"><span class="dot"></span>已领取 · 还差一步</span></div><p class="quota clamp1">注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。另：GLM-5.3-Flash 抵扣减半限时活动为 2026-11-24 至 2026-12-24（折扣活动，非免费档）。</p><div class="meta"><span><span class="k">旗舰模型</span>GLM-5.3-Flash</span><span>截止 <b class="">赠送包截止日平台未公布</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>完成实名认证，再解锁 500 万 tokens（当前未实名）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。另：GLM-5.3-Flash 抵扣减半限时活动为 2026-11-24 至 2026-12-24（折扣活动，非免费档）。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span></span></span></div></details><a class="visit" href="https://open.bigmodel.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>packet.ai Token Factory</h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-15</span></div><p class="quota clamp1">全部输入/输出 Token $0 至 2026-12-15，12 月 16 日 00:00 UTC 起按量计费。模型：DeepSeek-V4.1-Flash-NVFP4（131K 上下文）、MiniMax-M3.1-Flash、Qwen2.5-1.5B-Instruct；OpenAI 兼容接口。注册需邮箱/Google + 一次手机短信验证，无需绑卡。来源：packet.ai 官方 token-factory-free 页。</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek-V4.1-Flash-NVFP4</span><span>截止 <b class="soon">2026-12-15 免费结束</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册领用，赶在 12 月 15 日前用完免费额度。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">全部输入/输出 Token $0 至 2026-12-15，12 月 16 日 00:00 UTC 起按量计费。模型：DeepSeek-V4.1-Flash-NVFP4（131K 上下文）、MiniMax-M3.1-Flash、Qwen2.5-1.5B-Instruct；OpenAI 兼容接口。注册需邮箱/Google + 一次手机短信验证，无需绑卡。来源：packet.ai 官方 token-factory-free 页。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://packet.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Kimi 开放平台</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">完成实名认证后，15 元代金券自动到账，3 个月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>Kimi 系列</span><span>截止 <b class="">代金券 3 个月有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后完成实名认证，代金券自动到账。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">完成实名认证后，15 元代金券自动到账，3 个月有效。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://platform.moonshot.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>MiniMax 开放平台</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">新用户完成实名认证，送 15 元 API 代金券。</p><div class="meta"><span><span class="k">旗舰模型</span>MiniMax 系列</span><span>截止 <b class="">有效期以平台规则为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后完成实名认证，领取 15 元 API 代金券。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新用户完成实名认证，送 15 元 API 代金券。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://platform.minimaxi.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Articul8 Bivia</h3><span class="pill pending"><span class="dot"></span>待领取 · 先到先得</span></div><p class="quota clamp1">前 10,000 名早期用户免费领 10 亿 Token，无需订阅、无需绑卡，先到先得。注意：这是结构化决策模型（返回 yes/no、选项、概率），不是通用对话模型。官方未公布有效期与剩余名额（第三方称 90 天，待核实）。</p><div class="meta"><span><span class="k">旗舰模型</span>Bivia 结构化决策模型</span><span>截止 <b class="">先到先得 · 有效期待核实</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后在 app.articul8.ai 领 API key。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">前 10,000 名早期用户免费领 10 亿 Token，无需订阅、无需绑卡，先到先得。注意：这是结构化决策模型（返回 yes/no、选项、概率），不是通用对话模型。官方未公布有效期与剩余名额（第三方称 90 天，待核实）。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://app.articul8.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>七牛云 Conatus</h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-31</span></div><p class="quota clamp1">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">旗舰模型</span>qiniu/conatus-free</span><span>截止 <b class="soon">2026-12-31 活动结束</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>完成实名认证后，每日领取 1 亿 Token 使用（当日有效、不结转）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.qiniu.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>NVIDIA NIM</h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">旗舰模型</span>Kimi K3 / DeepSeek V4.1 Flash / GLM-5.3</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 NVIDIA 开发者账号并完成手机验证后，在 build.nvidia.com 领 key。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://build.nvidia.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+<details class="group"><summary><span class="gtitle">待处理平台</span><span class="gcount">24</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="待处理平台">
+<article class="card"><div class="card-head"><h3>SiliconFlow 硅基流动 <span class="en">SiliconFlow</span></h3><span class="pill todo"><span class="dot"></span>待处理 · 密钥异常</span></div><p class="quota clamp1">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">旗舰模型</span>Qwen3 系列</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在「免费 API 统一调用」应用里重新粘贴 SiliconFlow 密钥，注意不要带空格（现在这条线路靠故障转移到 Groq）；另有 ¥16 代金券可领，领取截止 2026-12-31。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型共 14 个（Xing4.0-29B 于 2026-12-04 下线，此前为 15 个）；Xing4.1-Preview 免费至 2026-12-15，12-16 至 12-20 享限时 2 折；9B 以下模型永久免费，新人赠送 2000 万 Token。其中 5 个模型已接入网关（sf-qwen3-8b 等），但应用里存的密钥粘贴时带了空格，被平台判为无效。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.siliconflow.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Google Gemini <span class="en">Google AI Studio</span></h3><span class="pill blocked"><span class="dot"></span>受阻 · 年龄验证未完成</span></div><p class="quota clamp1">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。注意（2026-11-16 起新规则）：Google Cloud $300 试用金不再能用于 Gemini 平台服务；AI Studio 的 Gemini API 自 2026-03-02 起已排除在 $300 试用金之外。想白嫖 Gemini 只能走 AI Studio 免费档，不要指望 $300 试用金抵扣 Gemini 调用，否则会直接扣卡。</p><div class="meta"><span><span class="k">旗舰模型</span>Gemini 4 Hydrogen</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>先完成 Google 账号年龄验证，通过后创建 Gemini API 密钥并填进应用。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层额度尚未领取：账号卡在 Google 年龄验证，验证没过之前创建不了 API 密钥。新增：Gemini 4 Hydrogen 已进免费档（Google 官方定价页确认），输入 / 输出 / 缓存均免费，1M 上下文，面向日常编码与智能体工作流。备注：Gemini 4 Argon 已弃用，2026-12-15 起 API 请求自动路由至 Gemini 4 Carbon（付费档，免费档不受影响）；Gemini Omni 1.1 Flash 已于 2026-12-03 下线，请求自动路由至 Omni 1.2 Flash 并按新价计费，属付费路由变化，免费档不受影响。注意（2026-11-16 起新规则）：Google Cloud $300 试用金不再能用于 Gemini 平台服务；AI Studio 的 Gemini API 自 2026-03-02 起已排除在 $300 试用金之外。想白嫖 Gemini 只能走 AI Studio 免费档，不要指望 $300 试用金抵扣 Gemini 调用，否则会直接扣卡。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://aistudio.google.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>OpenRouter <span class="en">OpenRouter :free</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。12-05 新增 recursive/flint-latest:free 别名（Flint 最新版别名），总数仍 12 个；xingchen-agi/xing4.0-29b:free 已下线。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">旗舰模型</span>多模型聚合（:free 共 12 个）</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 OpenRouter 并领取 :free 免费模型额度；未充值时每天 50 次，累计充值 ≥$10 后升至 1000 次/天。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">官方 API 免费文本模型（:free）共 12 个，本轮无新增、无减少。含 recursive/flint-v1.1:free：编码智能体模型，$0，262K 上下文，39.8B MoE，支持工具调用与结构化输出；Vercel AI Gateway 同步免费提供该模型。12-05 新增 recursive/flint-latest:free 别名（Flint 最新版别名），总数仍 12 个；xingchen-agi/xing4.0-29b:free 已下线。更正：昨日所称 Particle-1 :free 转付费有误——官方 models API 直读仍将其列为 $0/$0，第三方 12-03 实测调用成功。另注意：inclusionAI Ling 3.2 Flash :free 已于 12 月 1 日转付费，thinkingmachines/inkling-2-small:free 自 11 月 21 日起已转付费。限额规则不变：20 RPM，未充值 50 次/天，累计充值 ≥$10 后 1000 次/天。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://openrouter.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>蚂蚁百灵 <span class="en">Ant Ling</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 每月刷新</span></div><p class="quota clamp1">每月 1 日自动发放 10 元模型抵扣券，当月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>Ling 百灵系列</span><span>截止 <b class="">每月发放 · 当月有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>每月 1 日后查看账户，抵扣券自动到账，当月内使用。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每月 1 日自动发放 10 元模型抵扣券，当月有效。</p><div class="meta"><span><span class="k">类型</span>每月免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://developer.ant-ling.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>百度千帆 <span class="en">Baidu Qianfan</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">ERNIE-Speed / Lite 长期免费；另有新人额度：每模型 100 万 Token，3 个月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>ERNIE-Speed / Lite</span><span>截止 <b class="">无截止 · 长期免费</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册百度智能云账号，领取新人额度（每模型 100 万 Token，3 个月有效）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">ERNIE-Speed / Lite 长期免费；另有新人额度：每模型 100 万 Token，3 个月有效。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.baidu.com/product/qianfan.html" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>腾讯云 TokenHub <span class="en">Tencent Cloud TokenHub</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">混元 Lite 长期免费；另有新人包：每模型 100 万 Token，有效期 1 年（活动至 2026-12-31）。</p><div class="meta"><span><span class="k">旗舰模型</span>混元 Lite</span><span>截止 <b class="soon">新人包活动至 2026-12-31</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册腾讯云并领取新人包（活动至 2026-12-31）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">混元 Lite 长期免费；另有新人包：每模型 100 万 Token，有效期 1 年（活动至 2026-12-31）。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.tencent.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Cloudflare Workers AI <span class="en">Cloudflare</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 每日刷新</span></div><p class="quota clamp1">每天 10,000 Neurons 免费额度，UTC 00:00 重置。</p><div class="meta"><span><span class="k">旗舰模型</span>多家开源模型</span><span>截止 <b class="">无截止 · 每日重置</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 Cloudflare 账号，开通 Workers AI 后即可使用每日免费额度。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每天 10,000 Neurons 免费额度，UTC 00:00 重置。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://dash.cloudflare.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>魔搭 ModelScope 每日魔粒 <span class="en">ModelScope</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 每日刷新</span></div><p class="quota clamp1">每日登录送 200 魔粒（当日有效），绑定已实名阿里云账号再加 50 魔粒/天；每次调用约 0.5–2 魔粒。OpenAI 兼容接口 api-inference.modelscope.cn/v1，可调用 DeepSeek、GLM、Kimi、Qwen 等开源模型。领取条件：注册 + 验证邮箱 + 绑定完成实名的阿里云账号，无需绑卡。</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek / GLM / Kimi / Qwen 等开源模型</span><span>截止 <b class="">每日刷新 · 当日有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册并验证邮箱，绑定已实名阿里云账号后，每日登录领取 200 + 50 魔粒（当日有效，记得当天用掉）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日登录送 200 魔粒（当日有效），绑定已实名阿里云账号再加 50 魔粒/天；每次调用约 0.5–2 魔粒。OpenAI 兼容接口 api-inference.modelscope.cn/v1，可调用 DeepSeek、GLM、Kimi、Qwen 等开源模型。领取条件：注册 + 验证邮箱 + 绑定完成实名的阿里云账号，无需绑卡。</p><div class="meta"><span><span class="k">类型</span>每日免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://modelscope.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Runable <span class="en">Runable</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 每日刷新</span></div><p class="quota clamp1">免费档 $0：每天 1,500 credits，每月上限 15,000，当日不用不结转；无需订阅、无需绑卡。可用：建站/应用、幻灯片、图片、文档与研究、会议记录、3,000+ 插件；视频创建仅 Pro/Max。Pro $20/月（25,000 credits/月 + 每日 1,500），Max $100/月。注意：credit 是平台内 Agent 任务积分，不是可接入自己代码的 API Token；官方未公布每个任务消耗多少 credit，先用免费档实测消耗再决定。来源：官方定价页 https://runable.com/pricing</p><div class="meta"><span><span class="k">旗舰模型</span>Agent 平台（建站/幻灯片/图片/文档）</span><span>截止 <b class="">每日重置 · 当月上限 15,000</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册免费档，先实测每个任务消耗多少 credit 再决定。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费档 $0：每天 1,500 credits，每月上限 15,000，当日不用不结转；无需订阅、无需绑卡。可用：建站/应用、幻灯片、图片、文档与研究、会议记录、3,000+ 插件；视频创建仅 Pro/Max。Pro $20/月（25,000 credits/月 + 每日 1,500），Max $100/月。注意：credit 是平台内 Agent 任务积分，不是可接入自己代码的 API Token；官方未公布每个任务消耗多少 credit，先用免费档实测消耗再决定。来源：官方定价页 https://runable.com/pricing</p><div class="meta"><span><span class="k">类型</span>每日免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://runable.com/pricing" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Runcrate <span class="en">Runcrate</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 每周刷新</span></div><p class="quota clamp1">GitHub 账号满 30 天即可用，无需绑卡：DeepSeek V4.1 Flash / V4.1 Flash 1017、GLM 5.3、GLM 5.3 Flash、gpt-oss-120b、Qwen3.8 Flash，每周免费额度每周一 00:00 UTC 重置，用完即停、不转扣费；OpenAI 兼容。注意：每周额度具体是多少 Token/请求官方不公布，只能登录后在控制台查看；Google 注册需绑验证过的银行卡（预付卡不行），要免卡请走 GitHub 登录；免费请求由第三方服务商承接。来源：官方免费推理页 https://www.runcrate.ai/inference/free</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek V4.1 Flash / GLM 5.3 等 5 个开源编码模型</span><span>截止 <b class="">每周一 00:00 UTC 重置</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>用满 30 天的 GitHub 账号登录，控制台查看每周额度。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">GitHub 账号满 30 天即可用，无需绑卡：DeepSeek V4.1 Flash / V4.1 Flash 1017、GLM 5.3、GLM 5.3 Flash、gpt-oss-120b、Qwen3.8 Flash，每周免费额度每周一 00:00 UTC 重置，用完即停、不转扣费；OpenAI 兼容。注意：每周额度具体是多少 Token/请求官方不公布，只能登录后在控制台查看；Google 注册需绑验证过的银行卡（预付卡不行），要免卡请走 GitHub 登录；免费请求由第三方服务商承接。来源：官方免费推理页 https://www.runcrate.ai/inference/free</p><div class="meta"><span><span class="k">类型</span>每周免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.runcrate.ai/inference/free" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>智谱开放平台 <span class="en">Zhipu AI</span></h3><span class="pill todo"><span class="dot"></span>已领取 · 还差一步</span></div><p class="quota clamp1">注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。另：GLM-5.3-Flash 抵扣减半限时活动为 2026-11-24 至 2026-12-24（折扣活动，非免费档）。</p><div class="meta"><span><span class="k">旗舰模型</span>GLM-5.3-Flash</span><span>截止 <b class="">赠送包截止日平台未公布</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>完成实名认证，再解锁 500 万 tokens（当前未实名）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册赠送包已到账：GLM-5.3-Flash 1500 万 tokens、FlashX 300 万、通用推理 200 万、搜索 100 次、图片/视频生成 20 次；另有 GLM-4.7-Flash 普惠模型免费调用。另：GLM-5.3-Flash 抵扣减半限时活动为 2026-11-24 至 2026-12-24（折扣活动，非免费档）。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span></span></span></div></details><a class="visit" href="https://open.bigmodel.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>天翼 AI 开放平台 <span class="en">TeleAI</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-15</span></div><p class="quota clamp1">Xing4.1-Preview 模型 10 亿 Tokens 资源包券（标价 ¥999，券后实付 ¥0），领取时间 2026-11-27 至 2026-12-15 23:59，每个账号限领一次，仅主账号可领；领后 10 天内必须核销，资源包有效期 30 天；限流 100 RPM / 2,000,000 TPM；注册领取不绑卡。⚠️ 按第三方 12-02 全程实测，规格表下方「开通后付费」开关默认开启，资源包用尽后自动转按量计费从余额扣费——领完建议立即关闭该开关。与硅基流动的 Xing4.1-Preview 免费（同样至 12-15）是同一模型、不同平台的两条独立通道，额度不可合并。来源：官方平台 https://www.teleai.com.cn/ ；活动细节据第三方 12-02 全程实测。</p><div class="meta"><span><span class="k">旗舰模型</span>Xing4.1-Preview 10 亿 Token 券</span><span>截止 <b class="soon">领取至 2026-12-15</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在 teleai.com.cn 注册并领取资源包券，领后 10 天内核销，并立即关闭「开通后付费」开关。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">Xing4.1-Preview 模型 10 亿 Tokens 资源包券（标价 ¥999，券后实付 ¥0），领取时间 2026-11-27 至 2026-12-15 23:59，每个账号限领一次，仅主账号可领；领后 10 天内必须核销，资源包有效期 30 天；限流 100 RPM / 2,000,000 TPM；注册领取不绑卡。⚠️ 按第三方 12-02 全程实测，规格表下方「开通后付费」开关默认开启，资源包用尽后自动转按量计费从余额扣费——领完建议立即关闭该开关。与硅基流动的 Xing4.1-Preview 免费（同样至 12-15）是同一模型、不同平台的两条独立通道，额度不可合并。来源：官方平台 https://www.teleai.com.cn/ ；活动细节据第三方 12-02 全程实测。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.teleai.com.cn/" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Inception Mercury <span class="en">Inception Labs</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 12-28 下线</span></div><p class="quota clamp1">每新 API Key 含 1 亿免费 Token（从 1,000 万上调至 1 亿），免费档限流同步提高 10 倍（每分钟 1,000 请求 / 100 万输入 Token / 10 万输出 Token），无需绑卡，OpenAI 兼容（https://api.inceptionlabs.ai/v1，模型 mercury-2 / Mercury 3）。⚠️ Mercury API 与控制台将于 2026-12-28 之后下线（wind-down），额度须在 12-28 前用完，集成须提前迁移；另有核验站指出官方 Models 页仍写新 Key 1,000 万，与 Quick Start 的 1 亿口径不一致，实际到账以控制台显示为准。来源：官方博客 https://www.inceptionlabs.ai/blog/mercury-2-10x-free-tokens</p><div class="meta"><span><span class="k">旗舰模型</span>Mercury 2 / Mercury 3</span><span>截止 <b class="soon">2026-12-28 下线</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册并创建 API Key 领 1 亿 Token，12 月 28 日前用完并提前迁移。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每新 API Key 含 1 亿免费 Token（从 1,000 万上调至 1 亿），免费档限流同步提高 10 倍（每分钟 1,000 请求 / 100 万输入 Token / 10 万输出 Token），无需绑卡，OpenAI 兼容（https://api.inceptionlabs.ai/v1，模型 mercury-2 / Mercury 3）。⚠️ Mercury API 与控制台将于 2026-12-28 之后下线（wind-down），额度须在 12-28 前用完，集成须提前迁移；另有核验站指出官方 Models 页仍写新 Key 1,000 万，与 Quick Start 的 1 亿口径不一致，实际到账以控制台显示为准。来源：官方博客 https://www.inceptionlabs.ai/blog/mercury-2-10x-free-tokens</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.inceptionlabs.ai/blog/mercury-2-10x-free-tokens" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Openference <span class="en">Openference</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 限时免费</span></div><p class="quota clamp1">官方文档确认的限时免费模型：DeepSeek-V4.1-Flash-1017-Free 免费至 2027-01-31（UTC）；GLM-5.3-Flash-Free 已于 2026-12-04 结束；另有两个 uncensored 小模型：Qwen4-35B-A3B-Uncensored-Free 至 12-11、Inkling-2-Mini-Uncensored-Free 至 12-31。条件：免费账号需账户里至少有 $1 余额才能调用免费模型（余额不扣费）；仅支持流式请求；每日免费额度有单独上限但数额不公布，用完返回 429；免费调用由第三方模型服务商承接。来源：官方文档 https://docs.openference.com/billing/plans（2026-12-06 直读核实）</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek-V4.1-Flash-1017-Free</span><span>截止 <b class="">DeepSeek 免费至 2027-01-31</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册并充值 $1 余额（不扣费）后调用免费模型，仅支持流式请求。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">官方文档确认的限时免费模型：DeepSeek-V4.1-Flash-1017-Free 免费至 2027-01-31（UTC）；GLM-5.3-Flash-Free 已于 2026-12-04 结束；另有两个 uncensored 小模型：Qwen4-35B-A3B-Uncensored-Free 至 12-11、Inkling-2-Mini-Uncensored-Free 至 12-31。条件：免费账号需账户里至少有 $1 余额才能调用免费模型（余额不扣费）；仅支持流式请求；每日免费额度有单独上限但数额不公布，用完返回 429；免费调用由第三方模型服务商承接。来源：官方文档 https://docs.openference.com/billing/plans（2026-12-06 直读核实）</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://docs.openference.com/billing/plans" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>packet.ai Token Factory <span class="en">packet.ai</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-15</span></div><p class="quota clamp1">全部输入/输出 Token $0 至 2026-12-15，12 月 16 日 00:00 UTC 起按量计费。模型：DeepSeek-V4.1-Flash-NVFP4（131K 上下文）、MiniMax-M3.1-Flash、Qwen2.5-1.5B-Instruct；OpenAI 兼容接口。注册需邮箱/Google + 一次手机短信验证，无需绑卡。来源：packet.ai 官方 token-factory-free 页。</p><div class="meta"><span><span class="k">旗舰模型</span>DeepSeek-V4.1-Flash-NVFP4</span><span>截止 <b class="soon">2026-12-15 免费结束</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册领用，赶在 12 月 15 日前用完免费额度。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">全部输入/输出 Token $0 至 2026-12-15，12 月 16 日 00:00 UTC 起按量计费。模型：DeepSeek-V4.1-Flash-NVFP4（131K 上下文）、MiniMax-M3.1-Flash、Qwen2.5-1.5B-Instruct；OpenAI 兼容接口。注册需邮箱/Google + 一次手机短信验证，无需绑卡。来源：packet.ai 官方 token-factory-free 页。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://packet.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Kimi 开放平台 <span class="en">Moonshot Kimi</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">完成实名认证后，15 元代金券自动到账，3 个月有效。</p><div class="meta"><span><span class="k">旗舰模型</span>Kimi 系列</span><span>截止 <b class="">代金券 3 个月有效</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后完成实名认证，代金券自动到账。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">完成实名认证后，15 元代金券自动到账，3 个月有效。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://platform.moonshot.cn" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>MiniMax 开放平台 <span class="en">MiniMax</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">新用户完成实名认证，送 15 元 API 代金券。</p><div class="meta"><span><span class="k">旗舰模型</span>MiniMax 系列</span><span>截止 <b class="">有效期以平台规则为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后完成实名认证，领取 15 元 API 代金券。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新用户完成实名认证，送 15 元 API 代金券。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://platform.minimaxi.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>智谱 GLM Coding Plan 体验卡 <span class="en">Zhipu GLM Coding Plan Trial</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 限时</span></div><p class="quota clamp1">从未订阅过 GLM Coding Plan 的用户可领 7 天体验卡：2,000 体验积分，领取即生效，第 7 天到期、未用完作废；每日限量 1 万张，先到先得；仅限 Coding Plan 支持的工具与模型（Claude Code、Codex、Cursor、TRAE、ZCode 等），不能抵标准 API 账单、不能提现；活动为限时，未公布截止日。来源：官方 https://z.ai/landing-page/coding-plan/trial-card/F</p><div class="meta"><span><span class="k">旗舰模型</span>GLM Coding Plan 体验卡</span><span>截止 <b class="">7 天体验 · 先到先得</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在智谱 Coding Plan 体验卡页领取（从未订阅过才可领）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">从未订阅过 GLM Coding Plan 的用户可领 7 天体验卡：2,000 体验积分，领取即生效，第 7 天到期、未用完作废；每日限量 1 万张，先到先得；仅限 Coding Plan 支持的工具与模型（Claude Code、Codex、Cursor、TRAE、ZCode 等），不能抵标准 API 账单、不能提现；活动为限时，未公布截止日。来源：官方 https://z.ai/landing-page/coding-plan/trial-card/F</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://z.ai/landing-page/coding-plan/trial-card/F" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Articul8 Bivia <span class="en">Articul8</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 先到先得</span></div><p class="quota clamp1">前 10,000 名早期用户免费领 10 亿 Token，无需订阅、无需绑卡，先到先得。注意：这是结构化决策模型（返回 yes/no、选项、概率），不是通用对话模型。官方未公布有效期与剩余名额（第三方称 90 天，待核实）。</p><div class="meta"><span><span class="k">旗舰模型</span>Bivia 结构化决策模型</span><span>截止 <b class="">先到先得 · 有效期待核实</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后在 app.articul8.ai 领 API key。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">前 10,000 名早期用户免费领 10 亿 Token，无需订阅、无需绑卡，先到先得。注意：这是结构化决策模型（返回 yes/no、选项、概率），不是通用对话模型。官方未公布有效期与剩余名额（第三方称 90 天，待核实）。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://app.articul8.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>七牛云 Conatus <span class="en">Qiniu Conatus</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 截止 12-31</span></div><p class="quota clamp1">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">旗舰模型</span>qiniu/conatus-free</span><span>截止 <b class="soon">2026-12-31 活动结束</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>完成实名认证后，每日领取 1 亿 Token 使用（当日有效、不结转）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">实名账号每日 1 亿 Token，活动期 2026-10-24 至 2026-12-31 23:59；单笔到账充值 &gt;¥100 后每日上限提至 10 亿；每日 00:00 重置、不结转。模型 ID：qiniu/conatus-free。纠正：此前「11 月 30 日已到期」的记录有误，活动实际已延期至 12 月 31 日。</p><div class="meta"><span><span class="k">类型</span>限时免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://www.qiniu.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>ScaleDown <span class="en">ScaleDown</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">4 个任务专用小模型（Classify / Extract / Summarize / Compress）共用一个 REST API：$0.05 / 1M Token，起步送 50M 免费 Token，无需绑卡，1M 上下文。注册后在控制台创建 key 即可用。注意：第三方优惠追踪站称“12 月整月免费”，但官方定价页只写了 50M 起步免费，未写 12 月免费的明确截止日；另 Toolcall 模型已在 OpenRouter 上以 scaledown/toolcall:free 免费。这是任务模型，不是通用对话模型。来源：官方定价页 https://scaledown.ai/pricing</p><div class="meta"><span><span class="k">旗舰模型</span>Classify / Extract / Summarize / Compress</span><span>截止 <b class="">起步 50M 免费 Token</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册后在控制台创建 key，50M 免费 Token 先用起来。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">4 个任务专用小模型（Classify / Extract / Summarize / Compress）共用一个 REST API：$0.05 / 1M Token，起步送 50M 免费 Token，无需绑卡，1M 上下文。注册后在控制台创建 key 即可用。注意：第三方优惠追踪站称“12 月整月免费”，但官方定价页只写了 50M 起步免费，未写 12 月免费的明确截止日；另 Toolcall 模型已在 OpenRouter 上以 scaledown/toolcall:free 免费。这是任务模型，不是通用对话模型。来源：官方定价页 https://scaledown.ai/pricing</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://scaledown.ai/pricing" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>DeepSeek Harness 首次登录赠金 <span class="en">DeepSeek Harness</span></h3><span class="pill pending"><span class="dot"></span>待领取 · 限时</span></div><p class="quota clamp1">DeepSeek 开源桌面 Agent 客户端 Harness（dsh）0.2.1 起：首次登录送 6 元赠金（官方估算约 1.2 亿缓存输入 + 52 万输出 Token），无需充值，先到先得、赠完即止，到账后 7 天内有效；另 11-18 起模型调用触发的服务端搜索与网页抓取不再按次收费。注意：这是 Harness 客户端内的首次登录赠金，不是 DeepSeek API 平台的通用新人额度；DeepSeek 官方 API 本身仍无免费档。赠金是否还有库存以客户端登录后显示为准。来源：DeepSeek Harness 0.2.1 发布报道。</p><div class="meta"><span><span class="k">旗舰模型</span>Harness 客户端 6 元赠金</span><span>截止 <b class="">到账后 7 天有效 · 先到先得</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>在 Harness 客户端首次登录查看赠金是否到账（7 天内用完）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">DeepSeek 开源桌面 Agent 客户端 Harness（dsh）0.2.1 起：首次登录送 6 元赠金（官方估算约 1.2 亿缓存输入 + 52 万输出 Token），无需充值，先到先得、赠完即止，到账后 7 天内有效；另 11-18 起模型调用触发的服务端搜索与网页抓取不再按次收费。注意：这是 Harness 客户端内的首次登录赠金，不是 DeepSeek API 平台的通用新人额度；DeepSeek 官方 API 本身仍无免费档。赠金是否还有库存以客户端登录后显示为准。来源：DeepSeek Harness 0.2.1 发布报道。</p><div class="meta"><span><span class="k">类型</span>注册赠送</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://turnnewsapp.com/livenews/chinav3/20261018000828-260409" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>NVIDIA NIM <span class="en">NVIDIA Build</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">旗舰模型</span>Kimi K3 / DeepSeek V4.1 Flash / GLM-5.3</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册 NVIDIA 开发者账号并完成手机验证后，在 build.nvidia.com 领 key。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费模型明细：moonshotai/kimi-k3、deepseek-ai/deepseek-v4.1-flash、z-ai/glm-5.3、z-ai/glm-5.3-flash，均为 1M 上下文。无需绑卡，领 key 前需手机短信验证（部分国家/地区号码不支持）；约 40 RPM，官方口径无每日上限声明；仅限原型/测试，生产需付费方案。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://build.nvidia.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>LG EXAONE <span class="en">LG EXAONE</span></h3><span class="pill pending"><span class="dot"></span>待领取</span></div><p class="quota clamp1">LG AI Research 2026-11-09 开放 K-EXAONE 2.5 API 免费调用：750B 总参 / 31B 激活，512K 上下文，OpenAI 兼容（https://api.exaone.ai/v1，模型 k-exaone_v2.5），支持工具调用与结构化输出；注册领 key，无需绑卡，无已公布的结束日期与额度上限。限制：仅韩语/英语、纯文本输入；服务条款限定非商业用途，不可商用或转供第三方调用；API Key 30 天过期需续领；须年满 19 岁；中国大陆地区直接访问受限。来源：官方文档 https://docs.exaone.ai/en/docs/overview</p><div class="meta"><span><span class="k">旗舰模型</span>K-EXAONE 2.5</span><span>截止 <b class="">API Key 30 天过期需续领</b></span></div><p class="nextline clamp1"><span class="tag">下一步：</span>注册并领取 API Key（注意仅韩语/英语、非商业用途、Key 30 天过期）。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">LG AI Research 2026-11-09 开放 K-EXAONE 2.5 API 免费调用：750B 总参 / 31B 激活，512K 上下文，OpenAI 兼容（https://api.exaone.ai/v1，模型 k-exaone_v2.5），支持工具调用与结构化输出；注册领 key，无需绑卡，无已公布的结束日期与额度上限。限制：仅韩语/英语、纯文本输入；服务条款限定非商业用途，不可商用或转供第三方调用；API Key 30 天过期需续领；须年满 19 岁；中国大陆地区直接访问受限。来源：官方文档 https://docs.exaone.ai/en/docs/overview</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://docs.exaone.ai/en/docs/overview" target="_blank" rel="noopener">去领取 →</a></div></article>
 </section></div></details>
-<details class="group" id="g-ready"><summary><span class="gtitle">已可用平台</span><span class="gcount">4</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="已可用平台">
-<article class="card"><div class="card-head"><h3>Groq</h3><span class="pill ok"><span class="dot"></span>已领取 · 可用</span></div><p class="quota clamp1">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">旗舰模型</span>GPT-OSS-120B</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span></span></span></div></details><a class="visit" href="https://console.groq.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>阿里云百炼</h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。</p><div class="meta"><span><span class="k">旗舰模型</span>通义千问系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认百炼控制台里免费额度是否已开通、是否临近到期。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>SambaNova</h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">已纳入免费目录，主打高速推理，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">旗舰模型</span>高速推理模型</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认免费层额度与密钥状态。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已纳入免费目录，主打高速推理，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.sambanova.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
- <article class="card"><div class="card-head"><h3>火山引擎方舟</h3><span class="pill info"><span class="dot"></span>已接入网关</span></div><p class="quota clamp1">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">旗舰模型</span>豆包系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认方舟控制台的免费额度开通状态。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://console.volcengine.com/ark" target="_blank" rel="noopener">去领取 →</a></div></article>
+<details class="group"><summary><span class="gtitle">已可用平台</span><span class="gcount">4</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="cards" aria-label="已可用平台">
+<article class="card"><div class="card-head"><h3>Groq <span class="en">Groq Cloud</span></h3><span class="pill ok"><span class="dot"></span>已领取 · 可用</span></div><p class="quota clamp1">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">旗舰模型</span>GPT-OSS-120B</span><span>截止 <b class="">无截止 · 永久免费</b></span></div><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费层长期开放，旗舰开源模型随便调：GPT-OSS-120B / 20B、Qwen3.8-27B 都在网关里跑通了。注意：2026-12-14 起免费档大幅收紧，全部免费模型由 30 RPM / 1000 次每天统一降为 10 RPM / 100 次每天，Token 上限不变（8000 TPM / 200K TPD），groq-gpt-oss-120b 每日请求上限将从 1000 次降至 100 次。此变化来自 Groq 12 月 1 日邮件通知，官方 rate-limits 页尚未更新，需在 12 月 14 日前后于控制台复核。</p><div class="meta"><span><span class="k">类型</span>永久免费</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span></span></span></div></details><a class="visit" href="https://console.groq.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>阿里云百炼 <span class="en">Alibaba Bailian</span></h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。新人每模型约 100 万 Token、90 天有效，仅华北2（北京）。学生认证可领 300 元无门槛抵扣金（学信网认证，有效期 1 年，可用于百炼大模型推理/训练，2026-12-03 阿里云开发者社区文章确认，引官方活动页与百炼帮助文档）。⚠️ 百炼「免费额度用完即停」开关默认关闭，额度耗尽后自动转按量付费，需手动开启。</p><div class="meta"><span><span class="k">旗舰模型</span>通义千问系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认百炼控制台里免费额度是否已开通、是否临近到期；学生认证可领 300 元抵扣金。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已纳入免费目录，通义千问系列免费额度接入网关目录，带故障转移。新人每模型约 100 万 Token、90 天有效，仅华北2（北京）。学生认证可领 300 元无门槛抵扣金（学信网认证，有效期 1 年，可用于百炼大模型推理/训练，2026-12-03 阿里云开发者社区文章确认，引官方活动页与百炼帮助文档）。⚠️ 百炼「免费额度用完即停」开关默认关闭，额度耗尽后自动转按量付费，需手动开启。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>SambaNova <span class="en">SambaNova Cloud</span></h3><span class="pill info"><span class="dot"></span>已接入目录</span></div><p class="quota clamp1">免费档（未绑卡即为 Free Tier）：每模型 20 RPM / 20 请求/天 / 200,000 Token/天；免费模型含 gpt-oss-120b、gemma-4-31B-it、Meta-Llama-3.3-70B-Instruct、DeepSeek-V3.1 / V3.2（均为预览模型，随时可能调整）；绑定支付方式后转付费 Developer Tier。注意：官网套餐页另有“需绑卡充值才能发起首次请求”的表述，与限流文档口径有出入，实际以控制台显示为准；每天仅 20 次请求，只够测速，不够跑应用。来源：SambaNova 官方限流文档（经多家第三方交叉核验）。已纳入免费目录，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">旗舰模型</span>高速推理模型</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>注册 SambaNova Cloud 账号领 key（无需绑卡），每天仅 20 次请求，只够测速。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">免费档（未绑卡即为 Free Tier）：每模型 20 RPM / 20 请求/天 / 200,000 Token/天；免费模型含 gpt-oss-120b、gemma-4-31B-it、Meta-Llama-3.3-70B-Instruct、DeepSeek-V3.1 / V3.2（均为预览模型，随时可能调整）；绑定支付方式后转付费 Developer Tier。注意：官网套餐页另有“需绑卡充值才能发起首次请求”的表述，与限流文档口径有出入，实际以控制台显示为准；每天仅 20 次请求，只够测速，不够跑应用。来源：SambaNova 官方限流文档（经多家第三方交叉核验）。已纳入免费目录，带故障转移回 Groq / SiliconFlow。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://cloud.sambanova.ai" target="_blank" rel="noopener">去领取 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>火山引擎方舟 <span class="en">Volcengine Ark</span></h3><span class="pill info"><span class="dot"></span>已接入网关</span></div><p class="quota clamp1">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">旗舰模型</span>豆包系列</span><span>截止 <b class="">以平台免费层政策为准</b></span></div><p class="nextline clamp1"><span class="tag">顺手确认：</span>确认方舟控制台的免费额度开通状态。</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">已接入统一网关（未进应用目录），豆包系列模型可经网关调用。Coding Plan 折扣（属折扣活动，非免费档）：glm-5.4 八折至 2026-12-07 23:59:59；deepseek-v4.1-flash 3 折至 2027-01-31；kimi-k3.1-pro 折扣至 2027-01-31。</p><div class="meta"><span><span class="k">类型</span>免费层</span><span><span class="k">能力</span><span class="cap-dots"><span class="">●</span><span class="">●</span><span class="">●</span><span class="off">●</span><span class="off">●</span></span></span></div></details><a class="visit" href="https://console.volcengine.com/ark" target="_blank" rel="noopener">去领取 →</a></div></article>
 </section></div></details>
-<details class="group" id="g-limited"><summary><span class="gtitle">限时事件</span><span class="gcount">15</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="limited-band" aria-label="限时事件">
-<div class="limited-item"><span class="d mono">2026-12-04</span><span class="t">硅基流动 Xing4.0-29B 已下线</span><span class="desc">已于今日生效，硅基流动免费模型由 15 个减至 14 个。</span></div>
+<details class="group"><summary><span class="gtitle">限时事件</span><span class="gcount">21</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><section class="limited-band" aria-label="限时事件">
+<div class="limited-item"><span class="d mono">2026-12-06</span><span class="t">TRAE 中国版新用户 MiniMax-M4 免费体验结束</span><span class="desc">今日 23:59 截止，新用户免费体验 MiniMax-M4 结束。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">微信小程序云开发 hy4-preview 文本模型下线</span><span class="desc">该文本模型停止服务，在用项目需提前迁移。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">火山方舟 Coding Plan glm-5.4 八折结束</span><span class="desc">八折优惠至 12 月 7 日 23:59:59（折扣活动，非免费档）；同计划 deepseek-v4.1-flash 3 折、kimi-k3.1-pro 折扣延续至 2027-01-31。</span></div>
+ <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">Opper Kolibri 1.1 免费约结束</span><span class="desc">11-30 起一周内输入输出均 $0/百万 Token，约至 12-07 结束；第三方推理站，额度以官方模型页为准。</span></div>
+ <div class="limited-item"><span class="d mono">2026-12-07</span><span class="t">Fireworks Glimmer 30B 免费训练结束</span><span class="desc">Muse Glimmer 30B 的 SFT / DPO / RL 免费训练窗口延至 12-07（太平洋时间），训练免费，非推理额度。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-08</span><span class="t">Hetzner Inference API 免费实验结束</span><span class="desc">实验期内免费，OpenAI 兼容接口 inference.hetzner.com/v1，模型 Qwen3.6-35B-A3B-FP8 与 Qwen3.8-27B，262K 上下文；每 key 每分钟限 4M 输入 token / 10 万输出 token / 10 次请求。已停发新 access token，新用户可能无法加入，仅存量用户可用到 12-08。状态：待领取。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-08</span><span class="t">Kimi for Science 第一批申请截止</span><span class="desc">面向自然科学、工程及交叉学科研究者/团队，入选者最高获 $20,000 Kimi API 额度（约 70 亿 token，仅限模型调用、非现金）；需以机构邮箱、研究背景与项目方案申请。</span></div>
+ <div class="limited-item"><span class="d mono">2026-12-11</span><span class="t">Openference Qwen4-35B 免费结束</span><span class="desc">限时免费模型 Qwen4-35B-A3B-Uncensored-Free 于 12-11 结束；Inkling-2-Mini-Uncensored-Free 至 12-31；DeepSeek-V4.1-Flash-1017-Free 至 2027-01-31。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-15</span><span class="t">packet.ai Token Factory 免费结束</span><span class="desc">12 月 16 日 00:00 UTC 起按量计费，免费额度请在此前用完。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-15</span><span class="t">硅基流动 Xing4.1-Preview 免费结束</span><span class="desc">免费期至 12 月 15 日，12-16 至 12-20 享限时 2 折。</span></div>
+ <div class="limited-item"><span class="d mono">2026-12-15</span><span class="t">天翼 AI 10 亿 Token 资源包券领取截止</span><span class="desc">领取时间 2026-11-27 至 2026-12-15 23:59，每个账号限领一次；领后 10 天内必须核销，资源包有效期 30 天。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-21</span><span class="t">百度千帆双十二首购五折结束</span><span class="desc">双十二首购五折活动于 12 月 21 日结束。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-24</span><span class="t">智谱 GLM-5.3-Flash 抵扣减半活动结束</span><span class="desc">活动期 2026-11-24 至 2026-12-24（折扣活动，非免费档）。</span></div>
+ <div class="limited-item"><span class="d mono">2026-12-28</span><span class="t">Inception Mercury API 与控制台下线</span><span class="desc">Mercury API 与控制台将于 2026-12-28 之后下线（wind-down），1 亿赠金须此前用完，集成须提前迁移。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">七牛云 Conatus 活动结束</span><span class="desc">实名账号每日 1 亿 Token，活动期至 12 月 31 日 23:59。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">腾讯云 TokenHub 新人包到期</span><span class="desc">新人包额度截止 12 月 31 日。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">硅基流动 ¥16 代金券领取截止</span><span class="desc">代金券需在 12 月 31 日前领取。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">超算互联网新人 1 亿 Token 到期</span><span class="desc">新人赠送额度截止 12 月 31 日。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">移动云 MobileClaw 到期</span><span class="desc">活动额度截止 12 月 31 日。</span></div>
  <div class="limited-item"><span class="d mono">2026-12-31</span><span class="t">微信小程序云开发成长计划二期报名截止</span><span class="desc">报名窗口 12 月 31 日关闭。</span></div>
+ <div class="limited-item"><span class="d mono">2027-01-31</span><span class="t">Openference DeepSeek-V4.1-Flash 免费结束</span><span class="desc">限时免费模型 DeepSeek-V4.1-Flash-1017-Free 免费至 2027-01-31（UTC），之后不再提供。</span></div>
 </section></div></details>
-<details class="group" id="g-relays"><summary><span class="gtitle">第三方中转 · 每日签到</span><span class="gcount">30</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>说明：LinuxDO（linux.do）本身是技术论坛，不是中转站；它是 AgentRouter 的登录方式之一，AnyRouter 要求 LinuxDO 信任等级 ≥2 才能注册。</p></div></details><div class="gbody"><div class="risk-band"><b>风险提示：</b>第三方中转站非官方渠道，额度随时可能变化或停运，勿充值，各站额度不可合并使用。</div><section class="cards" aria-label="第三方中转站签到列表">
-<article class="card"><div class="card-head"><h3>AgentRouter</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每天签到自动打卡，余额 $0.00</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><div class="meta"><span><span class="k">注册条件</span>用 GitHub 或 LinuxDO 账号登录</span><span><span class="k">备注</span>公益站，不支持充值、不承诺 SLA；模型限量供应，每天分批投放</span></div></details><a class="visit" href="https://agentrouter.org" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>orbitix</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">每日签到约 +$11.70。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$11.70。</p><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 3380234401，余额 $0.00；签到金额仅见截图，站方未公示签到规则，首次签到后核实。</div></details><a class="visit" href="https://orbitix.site" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>快跑API</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">注册奖励有争议，每日签到金额未核实。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册奖励有争议，每日签到金额未核实。</p><div class="meta"><span><span class="k">注册条件</span>邮箱注册，零门槛</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 ttksdhz，余额 $0.00；注册奖励有争议，签到金额未核实，首次签到后核实。</div></details><a class="visit" href="https://kuaipao.ai" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>TokenForge</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $10.10</span></div><p class="quota clamp1">每日奖励 $0.01–$2.00（今日已领取 $0.10）。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日奖励 $0.01–$2.00（今日已领取 $0.10）。</p><div class="meta"><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span><span><span class="k">备注</span>仅作备用站，曾无故清空全部用户账号并出过注入事件</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz，关联邮箱 3380234401@qq.com；套餐 Free Tier EXPLORER；Tier 1 PAYG 余额 $10.10（$10.00 底额疑似注册赠金、来源未核实；今日每日奖励 +$0.10）；Tier 2 编程 Tokens 0；每日奖励入口在工作台黄色按钮，今日已领取；此前资料称每日签到 $20，实测按钮标注奖励区间 $0.01–$2.00、今日到账 $0.10，以实测为准。</div></details><a class="visit" href="https://tokenforge.ai.studio" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>DoCode</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $100.00</span></div><p class="quota clamp1">注册到账 $100.00（一次性）；无每日签到，每日抽奖仅 VIP 有。</p><p class="nextline clamp1"><span class="tag">下一步：</span>无每日签到，一次性余额</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册到账 $100.00（一次性）；无每日签到，每日抽奖仅 VIP 有。</p><div class="meta"><span><span class="k">备注</span>无每日签到；每日抽奖仅 VIP 用户有，一次性余额</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 邮箱注册成功，用户名 ttksdhz，QQ 邮箱 3429651641@qq.com，邀请码 zMRe；钱包页实际到账 $100.00（注册页曾标注有邀请码 200 额度、首页新人福利卡标注 100 额度、早期资料说 50+250，均不一致，以实际到账为准）；消费 $0.00，充值 $0.00，请求 0 次。无每日签到入口；每日免费抽奖仅 VIP 用户有（需充值解锁，不碰）；控制台“Daily check-in”宣传卡（2026-12-04 ~ 2026-12-18）无任何可点入口，仅为宣传。</div></details><a class="visit" href="https://docode.cc" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>维云模型开放平台</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 ¥0.01</span></div><p class="quota clamp1">注册赠送 ¥0.01；每日任务/签到换额度，签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册赠送 ¥0.01；每日任务/签到换额度，签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz（用户 ID 27634），余额 ¥0.01（注册赠送）；签到入口在活动中心，每日签到随机额度奖励。今日首次签到尝试失败：点“立即签到”后站内接口返回 403“签到失败”，无奖励到账，余额仍 ¥0.01，今日仍显示“待签到”；属网站端问题，明日 14:00 再试。</div></details><a class="visit" href="https://vsllm.cc" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Factory.pub</h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 ¥0.30</span></div><p class="quota clamp1">新账号初始额度 ¥0.25；今日签到 +¥0.054336，余额 ¥0.30。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新账号初始额度 ¥0.25；今日签到 +¥0.054336，余额 ¥0.30。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz，余额 ¥0.30（新账号初始额度 ¥0.25，今日 19:55 签到 +¥0.054336）；工作台右上角“签到领额度”按钮与余额卡片下方均有签到入口。</div></details><a class="visit" href="https://factory.pub" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>南梁</h3><span class="pill todo"><span class="dot"></span>无账号 · 需邀请码</span></div><p class="quota clamp1">每日签到约 +¥0.58（人民币余额）。</p><p class="nextline clamp1"><span class="tag">下一步：</span>拿到邀请码再注册</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +¥0.58（人民币余额）。</p><div class="meta"><span><span class="k">注册条件</span>注册需邀请码、限时开放（1000 名额先到先得）；无注册赠金，只能签到攒</span></div><div class="verify"><span class="tag">待核实</span>截图显示余额曾从 ¥11.23 跌至 ¥1.03，原因不明。</div></details><a class="visit" href="https://api.llm.pm" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>chatflowsai</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">新注册 $30，每日签到 +$5。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新注册 $30，每日签到 +$5。</p><div class="meta"><span><span class="k">注册条件</span>注册需邀请码（在 LinuxDO 用 5 LDC 兑换）</span></div><div class="verify"><span class="tag">待核实</span>2026 年 12 月 3 日有用户报 429/503 无法使用；截图 +50 单位不明。</div></details><a class="visit" href="https://ai.chatflowsai.com" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>TaBiAI</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $100，邀请再 +$20，每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $100，邀请再 +$20，每日签到金额未公布。</p><div class="meta"><span><span class="k">备注</span>模型目前全没货，先注册占位</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实；模型目前全没货。</div></details><a class="visit" href="https://tabitoken.com" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>GoRouter</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $50，邀请再 +$20，每日签到 1–10/天。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $50，邀请再 +$20，每日签到 1–10/天。</p><div class="meta"><span><span class="k">备注</span>模型没货，只注册占位</span></div><div class="verify"><span class="tag">待核实</span>有过提示词注入事件；签到 1–10/天，模型没货。</div></details><a class="visit" href="https://gorouter.app" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>CM-API-公益站</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://api.chengmo.cc.cd" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>可萌中转站</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://api456.me" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>ZeroCat</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。2026-12-04 20:09 注册尝试被站方直接拦截：页面只显示一行纯文本“Your request was blocked.”，无按钮、无验证码可解（bot wall，拒绝云端网络），按用户“打不开就跳过”的规矩已跳过，未创建账号；用户想试可在自己手机浏览器上打开再试，改天也可再试。</div></details><a class="visit" href="https://zero.cat" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>NOFX</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $20，加 Discord 再 +$5，每日签到 5，上限 50。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $20，加 Discord 再 +$5，每日签到 5，上限 50。</p><div class="verify"><span class="tag">待核实</span>签到 5/天，上限 50。</div></details><a class="visit" href="https://nofx.one" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Prime Relay</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $20。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $20。</p><div class="meta"><span><span class="k">注册条件</span>须加 QQ 群 239561070</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://primerelay.online" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Codex Relay</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $10。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $10。</p><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://codex-relay.codes" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>万家灯火</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 50 站内刀，每日签到随机 ¥0.1–1。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 50 站内刀，每日签到随机 ¥0.1–1。</p><div class="meta"><span><span class="k">注册条件</span>需加 QQ 群 1064350952 并绑定账号</span></div><div class="verify"><span class="tag">待核实</span>签到随机 ¥0.1–1。</div></details><a class="visit" href="https://wjapi.vip" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>42 API</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://api.42x.shop" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>月城公益站</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://52ccl.net" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Pomelo</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://api.67.si" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>hkai</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://share.hkai25.top" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Huan API</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://ai.huan666.de" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>Aurora公益站</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2/3，名额 30</span></div><div class="verify"><span class="tag">待核实</span>域名待确认；用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>ZZ公益站</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">LinuxDO 登录给 5 额度。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">LinuxDO 登录给 5 额度。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号登录</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；5 额度单位未注明，注册后核实。</div></details><a class="visit" href="https://zz.7myz.cn" target="_blank" rel="noopener">去官网 →</a></div></article>
-</section><details class="fold"><summary>暂不可用（5）</summary><div class="fold-cards"><article class="card"><div class="card-head"><h3>AnyRouter</h3><span class="pill blocked"><span class="dot"></span>注册已关闭</span></div><p class="quota clamp1">注册送 $75，邀请链接注册再 +$50，每日签到 +$25。</p><p class="nextline clamp1"><span class="tag">下一步：</span>暂无账号，等注册重开</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册送 $75，邀请链接注册再 +$50，每日签到 +$25。</p><div class="meta"><span><span class="k">注册门槛</span>GitHub 账号满 5 年，或 LinuxDO 信任等级 ≥2，或教育邮箱</span><span><span class="k">备注</span>公益站，社区口碑好</span></div></details><a class="visit" href="https://anyrouter.top" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>happycoding</h3><span class="pill todo"><span class="dot"></span>无法访问</span></div><p class="quota clamp1">每日签到 +$5。</p><p class="nextline clamp1"><span class="tag">下一步：</span>等站点恢复再说</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到 +$5。</p><div class="meta"><span><span class="k">领取条件</span>Sub2API 订阅制面板，价格登录后可见</span></div><div class="verify"><span class="tag">待核实</span>第三方监测站报该站连续 7 天不可达，与 12 月 3 日签到成功截图矛盾。</div></details><a class="visit" href="https://happycoding.online" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>apikey.casa</h3><span class="pill blocked"><span class="dot"></span>已放弃</span></div><p class="quota clamp1">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><p class="nextline clamp1"><span class="tag">下一步：</span>仅支持邀请注册，用户已放弃，不再打开</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><div class="verify"><span class="tag">待核实</span>个人维护、2026 年 11 月才公开推广，运营时间短，签到金额仅见截图。</div></details><a class="visit" href="https://apikey.casa" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>JustDoWork</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册约 $70，每日签到约 $20–22。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册约 $70，每日签到约 $20–22。</p><div class="meta"><span><span class="k">注册条件</span>GitHub 账号须满 365 天</span><span><span class="k">备注</span>注册页有 Turnstile 验证</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:00–16:08 五次尝试均为 Cloudflare 522，站点无法访问；奖励金额为约数，注册后核实。</div></details><a class="visit" href="https://api.justwoker.icu" target="_blank" rel="noopener">去官网 →</a></div></article>
- <article class="card"><div class="card-head"><h3>MotoMoto</h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><div class="meta"><span><span class="k">备注</span>OpenAI 模型仅限 Codex 用</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:09–16:13 三次尝试均为 ERR_CONNECTION_RESET，站点无法访问；签到约 $50/天仅当开启站内“数据授权”，提示词可能被拿去训练；不开约 $10/天。</div></details><a class="visit" href="https://motomoto.lol" target="_blank" rel="noopener">去官网 →</a></div></article></div></details></div></details>
-<details class="group" id="g-dead"><summary><span class="gtitle">已下线</span><span class="gcount">3</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><ul class="dead-list"><li><b>Mistral</b>（已失效）— 免费层已取消 API 访问，2026-12-01 核查确认，不用再惦记。</li><li><b>GitHub Models</b>（已下线）— 服务已下线，无法再领取或调用。</li><li><b>Cerebras</b>（不值得办）— 只剩绑卡的 $5 / 30 天试用，需要绑信用卡，未接入。</li></ul></div></details>
-<details class="group" id="g-notes"><summary><span class="gtitle">数据说明</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><div class="notes-body"><div class="gwrow"><span><span class="k">统一网关地址</span><code>https://litellm-gateway-production-902603b2.up.railway.app/v1</code></span><span><span class="k">状态</span>在线，健康检查 200</span><span><span class="k">模型</span>32 条统一路由（官方 20 条 + 中转 12 条），最初 10 个网关模型全部保留，统一命名如 groq-gpt-oss-120b</span></div><p>调用失败会自动故障转移到 Groq / SiliconFlow。SiliconFlow 密钥修好之前，它自己的 5 个模型实际走的是转移线路。</p><p>本页更新于 2026 年 12 月 5 日。额度数字来自 2026 年 12 月 1—4 日在各平台官方页面、账户与「免费 API 统一调用」应用中的核查记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页尚未更新，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。</p><p>来源：各平台官方页面核查与账户记录。</p></div></div></details>
+<details class="group"><summary><span class="gtitle">第三方中转 · 每日签到</span><span class="gcount">30</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><details class="help"><summary>说明</summary><div class="help-body"><p>说明：LinuxDO（linux.do）本身是技术论坛，不是中转站；它是 AgentRouter 的登录方式之一，AnyRouter 要求 LinuxDO 信任等级 ≥2 才能注册。</p></div></details><div class="gbody"><div class="risk-band"><b>风险提示：</b>非官方渠道，额度可能变化或停运，勿充值。</div><section class="cards" aria-label="第三方中转站签到列表">
+<article class="card"><div class="card-head"><h3>AgentRouter <span class="en">agentrouter.org</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $150.00</span></div><p class="quota clamp1">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每天签到自动打卡，余额 $150.00</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册送 $100，邀请链接注册再 +$50，每日签到 +$25。</p><div class="meta"><span><span class="k">注册条件</span>用 GitHub 或 LinuxDO 账号登录</span><span><span class="k">备注</span>公益站，不支持充值、不承诺 SLA；模型限量供应，每天分批投放</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 github_856117；2026-12-05 签到 +$25.00，余额 $125.00 → $150.00；构成已核实：$100 注册赠金 + $25（12-04 签到）+ $25（12-05 签到）；历史消费 $0.00，请求 0 次；签到金额以站内实际到账为准。</div></details><a class="visit" href="https://agentrouter.org" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>orbitix <span class="en">orbitix.site</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">每日签到约 +$11.70。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$11.70。</p><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 3380234401，余额 $0.00；2026-12-05 再次确认站内无每日签到入口（左侧导航与通知均无），仅 QQ 群绑定领额度；签到金额仅见截图，站方未公示签到规则。</div></details><a class="visit" href="https://orbitix.site" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>快跑API <span class="en">kuaipao.ai</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $0.00</span></div><p class="quota clamp1">注册奖励有争议，每日签到金额未核实。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册奖励有争议，每日签到金额未核实。</p><div class="meta"><span><span class="k">注册条件</span>邮箱注册，零门槛</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 注册成功，用户名 ttksdhz，余额 $0.00；2026-12-05 再次确认站内无每日签到入口（导航与公告均无）；注册奖励有争议，签到金额未核实。</div></details><a class="visit" href="https://kuaipao.ai" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>TokenForge <span class="en">tokenforge.ai.studio</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $10.10</span></div><p class="quota clamp1">每日奖励 $0.01–$2.00（12-04 已领取 $0.10）。</p><p class="nextline clamp1"><span class="tag">下一步：</span>登录会话已失效，需用户重新登录一次后恢复每日领取</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日奖励 $0.01–$2.00（12-04 已领取 $0.10）。</p><div class="meta"><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span><span><span class="k">备注</span>仅作备用站，曾无故清空全部用户账号并出过注入事件</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz，关联邮箱 3380234401@qq.com；套餐 Free Tier EXPLORER；Tier 1 PAYG 余额 $10.10（$10.00 底额疑似注册赠金、来源未核实；12-04 每日奖励 +$0.10）；Tier 2 编程 Tokens 0；每日奖励入口在工作台黄色按钮；2026-12-05 未领取：登录会话失效，首页仅显示 Sign in / Create account，需用户重新登录一次才能恢复每日领取；此前资料称每日签到 $20，实测按钮标注奖励区间 $0.01–$2.00、12-04 到账 $0.10，以实测为准。</div></details><a class="visit" href="https://tokenforge.ai.studio" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>DoCode <span class="en">docode.cc</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 $100.00</span></div><p class="quota clamp1">注册到账 $100.00（一次性）；无每日签到，每日抽奖仅 VIP 有。</p><p class="nextline clamp1"><span class="tag">下一步：</span>无每日签到，一次性余额</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册到账 $100.00（一次性）；无每日签到，每日抽奖仅 VIP 有。</p><div class="meta"><span><span class="k">备注</span>无每日签到；每日抽奖仅 VIP 用户有，一次性余额</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 邮箱注册成功，用户名 ttksdhz，QQ 邮箱 3429651641@qq.com，邀请码 zMRe；钱包页实际到账 $100.00（注册页曾标注有邀请码 200 额度、首页新人福利卡标注 100 额度、早期资料说 50+250，均不一致，以实际到账为准）；消费 $0.00，充值 $0.00，请求 0 次。无每日签到入口；每日免费抽奖仅 VIP 用户有（需充值解锁，不碰）；控制台“Daily check-in”宣传卡（2026-12-04 ~ 2026-12-18）无任何可点入口，仅为宣传。</div></details><a class="visit" href="https://docode.cc" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>维云模型开放平台 <span class="en">vsllm.cc</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 ¥0.01</span></div><p class="quota clamp1">注册赠送 ¥0.01；每日任务/签到换额度，签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册赠送 ¥0.01；每日任务/签到换额度，签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz（用户 ID 27634），余额 ¥0.01（注册赠送）；签到入口在活动中心，每日签到随机额度奖励。12-04 首次签到尝试失败：点“立即签到”后站内接口返回 403“签到失败”，无奖励到账，余额仍 ¥0.01，今日仍显示“待签到”；2026-12-05 签到未完成：活动中心页 Cloudflare Turnstile 人机验证多次点击均失败，未登录状态无法确认；明日 14:00 再试。</div></details><a class="visit" href="https://vsllm.cc" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Factory.pub <span class="en">factory.pub</span></h3><span class="pill ok"><span class="dot"></span>已注册 · 余额 ¥0.35</span></div><p class="quota clamp1">新账号初始额度 ¥0.25；12-04 签到 +¥0.054336，12-05 签到 +¥0.043666，余额 ¥0.35。</p><p class="nextline clamp1"><span class="tag">下一步：</span>每日 14:00 自动签到</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新账号初始额度 ¥0.25；12-04 签到 +¥0.054336，12-05 签到 +¥0.043666，余额 ¥0.35。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span><span><span class="k">注册方式</span>GitHub 登录（用户名 ttksdhz）</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 GitHub 注册成功，用户名 ttksdhz，余额 ¥0.35（精确值 ¥0.348336：新账号初始额度 ¥0.25，12-04 签到 +¥0.054336，12-05 签到 +¥0.043666）；工作台右上角“签到领额度”按钮与余额卡片下方均有签到入口；近 7 天消费 ¥0.00，用量记录 0 条。</div></details><a class="visit" href="https://factory.pub" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>南梁 <span class="en">api.llm.pm</span></h3><span class="pill todo"><span class="dot"></span>无账号 · 需邀请码</span></div><p class="quota clamp1">每日签到约 +¥0.58（人民币余额）。</p><p class="nextline clamp1"><span class="tag">下一步：</span>拿到邀请码再注册</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +¥0.58（人民币余额）。</p><div class="meta"><span><span class="k">注册条件</span>注册需邀请码、限时开放（1000 名额先到先得）；无注册赠金，只能签到攒</span></div><div class="verify"><span class="tag">待核实</span>截图显示余额曾从 ¥11.23 跌至 ¥1.03，原因不明。</div></details><a class="visit" href="https://api.llm.pm" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>chatflowsai <span class="en">ai.chatflowsai.com</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">新注册 $30，每日签到 +$5。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">新注册 $30，每日签到 +$5。</p><div class="meta"><span><span class="k">注册条件</span>注册需邀请码（在 LinuxDO 用 5 LDC 兑换）</span></div><div class="verify"><span class="tag">待核实</span>2026 年 12 月 3 日有用户报 429/503 无法使用；截图 +50 单位不明。</div></details><a class="visit" href="https://ai.chatflowsai.com" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>TaBiAI <span class="en">tabitoken.com</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $100，邀请再 +$20，每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $100，邀请再 +$20，每日签到金额未公布。</p><div class="meta"><span><span class="k">备注</span>模型目前全没货，先注册占位</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实；模型目前全没货。</div></details><a class="visit" href="https://tabitoken.com" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>GoRouter <span class="en">gorouter.app</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $50，邀请再 +$20，每日签到 1–10/天。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $50，邀请再 +$20，每日签到 1–10/天。</p><div class="meta"><span><span class="k">备注</span>模型没货，只注册占位</span></div><div class="verify"><span class="tag">待核实</span>有过提示词注入事件；签到 1–10/天，模型没货。</div></details><a class="visit" href="https://gorouter.app" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>CM-API-公益站 <span class="en">api.chengmo.cc.cd</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://api.chengmo.cc.cd" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>可萌中转站 <span class="en">api456.me</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://api456.me" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>ZeroCat <span class="en">zero.cat</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">每日签到金额未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到金额未公布。</p><div class="meta"><span><span class="k">注册条件</span>无门槛</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。2026-12-04 20:09 注册尝试被站方直接拦截：页面只显示一行纯文本“Your request was blocked.”，无按钮、无验证码可解（bot wall，拒绝云端网络），按用户“打不开就跳过”的规矩已跳过，未创建账号；用户想试可在自己手机浏览器上打开再试，改天也可再试。</div></details><a class="visit" href="https://zero.cat" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>NOFX <span class="en">nofx.one</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $20，加 Discord 再 +$5，每日签到 5，上限 50。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $20，加 Discord 再 +$5，每日签到 5，上限 50。</p><div class="verify"><span class="tag">待核实</span>签到 5/天，上限 50。</div></details><a class="visit" href="https://nofx.one" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Prime Relay <span class="en">primerelay.online</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $20。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $20。</p><div class="meta"><span><span class="k">注册条件</span>须加 QQ 群 239561070</span></div><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://primerelay.online" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Codex Relay <span class="en">codex-relay.codes</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $10。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $10。</p><div class="verify"><span class="tag">待核实</span>签到金额未公布，注册后核实。</div></details><a class="visit" href="https://codex-relay.codes" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>万家灯火 <span class="en">wjapi.vip</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 50 站内刀，每日签到随机 ¥0.1–1。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 50 站内刀，每日签到随机 ¥0.1–1。</p><div class="meta"><span><span class="k">注册条件</span>需加 QQ 群 1064350952 并绑定账号</span></div><div class="verify"><span class="tag">待核实</span>签到随机 ¥0.1–1。</div></details><a class="visit" href="https://wjapi.vip" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>42 API <span class="en">api.42x.shop</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://api.42x.shop" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>月城公益站 <span class="en">52ccl.net</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://52ccl.net" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Pomelo <span class="en">api.67.si</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://api.67.si" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>hkai <span class="en">share.hkai25.top</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥1</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://share.hkai25.top" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Huan API <span class="en">ai.huan666.de</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="https://ai.huan666.de" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>Aurora公益站 <span class="en"></span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册额度未公布。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册额度未公布。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号，信任等级 ≥2/3，名额 30</span></div><div class="verify"><span class="tag">待核实</span>域名待确认；用户是否已有 LinuxDO 账号待确认；额度未公布，注册后核实。</div></details><a class="visit" href="" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>ZZ公益站 <span class="en">zz.7myz.cn</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">LinuxDO 登录给 5 额度。</p><p class="nextline clamp1"><span class="tag">下一步：</span>注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">LinuxDO 登录给 5 额度。</p><div class="meta"><span><span class="k">注册条件</span>需 LinuxDO 账号登录</span></div><div class="verify"><span class="tag">待核实</span>用户是否已有 LinuxDO 账号待确认；5 额度单位未注明，注册后核实。</div></details><a class="visit" href="https://zz.7myz.cn" target="_blank" rel="noopener">去官网 →</a></div></article>
+</section><details class="fold"><summary>暂不可用（5）</summary><div class="fold-cards"><article class="card"><div class="card-head"><h3>AnyRouter <span class="en">anyrouter.top</span></h3><span class="pill blocked"><span class="dot"></span>注册已关闭</span></div><p class="quota clamp1">注册送 $75，邀请链接注册再 +$50，每日签到 +$25。</p><p class="nextline clamp1"><span class="tag">下一步：</span>暂无账号，等注册重开</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册送 $75，邀请链接注册再 +$50，每日签到 +$25。</p><div class="meta"><span><span class="k">注册门槛</span>GitHub 账号满 5 年，或 LinuxDO 信任等级 ≥2，或教育邮箱</span><span><span class="k">备注</span>公益站，社区口碑好</span></div></details><a class="visit" href="https://anyrouter.top" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>happycoding <span class="en">happycoding.online</span></h3><span class="pill todo"><span class="dot"></span>无法访问</span></div><p class="quota clamp1">每日签到 +$5。</p><p class="nextline clamp1"><span class="tag">下一步：</span>等站点恢复再说</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到 +$5。</p><div class="meta"><span><span class="k">领取条件</span>Sub2API 订阅制面板，价格登录后可见</span></div><div class="verify"><span class="tag">待核实</span>第三方监测站报该站连续 7 天不可达，与 12 月 3 日签到成功截图矛盾。</div></details><a class="visit" href="https://happycoding.online" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>apikey.casa <span class="en">apikey.casa</span></h3><span class="pill blocked"><span class="dot"></span>已放弃</span></div><p class="quota clamp1">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><p class="nextline clamp1"><span class="tag">下一步：</span>仅支持邀请注册，用户已放弃，不再打开</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">每日签到约 +$10，注册送 $20 体验额度，无需充值。</p><div class="verify"><span class="tag">待核实</span>个人维护、2026 年 11 月才公开推广，运营时间短，签到金额仅见截图。</div></details><a class="visit" href="https://apikey.casa" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>JustDoWork <span class="en">api.justwoker.icu</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册约 $70，每日签到约 $20–22。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册约 $70，每日签到约 $20–22。</p><div class="meta"><span><span class="k">注册条件</span>GitHub 账号须满 365 天</span><span><span class="k">备注</span>注册页有 Turnstile 验证</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:00–16:08 五次尝试均为 Cloudflare 522，站点无法访问；奖励金额为约数，注册后核实。</div></details><a class="visit" href="https://api.justwoker.icu" target="_blank" rel="noopener">去官网 →</a></div></article>
+ <article class="card"><div class="card-head"><h3>MotoMoto <span class="en">motomoto.lol</span></h3><span class="pill pending"><span class="dot"></span>待注册</span></div><p class="quota clamp1">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><p class="nextline clamp1"><span class="tag">下一步：</span>站点暂时无法访问，改天再试注册；注册后由每日签到自动打卡</p><div class="card-foot"><details class="more"><summary>展开详情</summary><p class="quota">注册 $50，每日签到约 $50（仅当开启站内“数据授权”），不开约 $10/天。</p><div class="meta"><span><span class="k">备注</span>OpenAI 模型仅限 Codex 用</span></div><div class="verify"><span class="tag">待核实</span>2026-12-04 16:09–16:13 三次尝试均为 ERR_CONNECTION_RESET，站点无法访问；签到约 $50/天仅当开启站内“数据授权”，提示词可能被拿去训练；不开约 $10/天。</div></details><a class="visit" href="https://motomoto.lol" target="_blank" rel="noopener">去官网 →</a></div></article></div></details></div></details>
+<details class="group"><summary><span class="gtitle">已下线</span><span class="gcount">4</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><ul class="dead-list"><li><b>Mistral</b>（已失效）— 免费层已取消 API 访问，2026-12-01 核查确认，不用再惦记。</li><li><b>GitHub Models</b>（已下线）— 服务已下线，无法再领取或调用。</li><li><b>Cerebras</b>（不值得办）— 只剩绑卡的 $5 / 30 天试用，需要绑信用卡，未接入。</li><li><b>硅基流动 Xing4.0-29B 已下线</b> — 2026-12-04 已过期。已于今日生效，硅基流动免费模型由 15 个减至 14 个。</li></ul></div></details>
+<details class="group"><summary><span class="gtitle">数据说明</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"><div class="notes-body"><div class="gwrow"><span><span class="k">统一网关地址</span><code>https://litellm-gateway-production-902603b2.up.railway.app/v1</code></span><span><span class="k">状态</span>在线，健康检查 200</span><span><span class="k">模型</span>32 条统一路由（官方 20 条 + 中转 12 条），最初 10 个网关模型全部保留，统一命名如 groq-gpt-oss-120b</span></div><p>调用失败会自动故障转移到 Groq / SiliconFlow。SiliconFlow 密钥修好之前，它自己的 5 个模型实际走的是转移线路。</p><p>本页更新于 2026 年 12 月 6 日。额度数字来自 2026 年 12 月 1—6 日在各平台官方页面、账户与「免费 API 统一调用」应用中的核查记录；平台政策随时可能变，领取前以平台页面为准。Groq 新限额（12 月 14 日起 10 RPM / 100 次每天）目前仅见于 Groq 12 月 1 日的邮件通知，官方 rate-limits 公开页 12 月 6 日复核仍显示旧限额，需在 12 月 14 日前后于控制台复核。每日的免费额度新发现会随早上汇报一起更新到这里。中转站汇总仪表数据截至最近一次签到（2026-12-05 14:00）；看板每天 12:46 更新、签到每天 14:00 跑，仪表比最新签到滞后约一天。</p></div></div></details>
 </main>
-</div>
 <script>
-/* AD ASTRA // LONE TRAIL — palette switcher + day/night auto + splash (shared) */
 (function () {
-  var root = document.documentElement;
-  var KEY = "aa-palette";
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function eff(pal) {
-    if (pal === "auto") return window.matchMedia("(prefers-color-scheme: dark)").matches ? "rl-02" : "rl-01";
-    return pal;
+  var KEY = "astra-palette";
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function mode() {
+    try { return window.localStorage.getItem(KEY) || "rl01"; } catch (e) { return "rl01"; }
   }
-  function apply(pal) {
-    root.setAttribute("data-palette", eff(pal));
-    document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-pal") === pal ? "true" : "false");
+  function apply() {
+    var m = mode();
+    var eff = m === "auto" ? (mq.matches ? "rl02" : "rl01") : m;
+    document.documentElement.setAttribute("data-palette", eff);
+    var btns = document.querySelectorAll(".pal-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-pal") === m ? "true" : "false");
+    }
+  }
+  var btns = document.querySelectorAll(".pal-btn");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function () {
+      try { window.localStorage.setItem(KEY, this.getAttribute("data-pal")); } catch (e) {}
+      apply();
     });
   }
-  var cur = "auto";
-  try { cur = localStorage.getItem(KEY) || "auto"; } catch (e) {}
-  apply(cur);
-  document.querySelectorAll(".palette [data-pal]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      cur = b.getAttribute("data-pal");
-      try { localStorage.setItem(KEY, cur); } catch (e) {}
-      apply(cur);
-    });
-  });
-  try {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-      if (cur === "auto") apply("auto");
-    });
-  } catch (e) {}
-  /* Index rail: open target group, then scroll */
-  document.querySelectorAll(".aa-rail a[href^='#']").forEach(function (a) {
-    a.addEventListener("click", function (ev) {
-      var t = document.querySelector(a.getAttribute("href"));
-      if (!t) return;
-      ev.preventDefault();
-      if (t.tagName === "DETAILS") t.open = true;
-      document.querySelectorAll(".aa-rail a").forEach(function (x) { x.classList.remove("aa-active"); });
-      a.classList.add("aa-active");
-      t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    });
-  });
-  /* Splash: T-03 -> T-01 -> LIFTOFF, once per session, ESC/click skips */
-  var sp = document.getElementById("aa-splash");
-  if (!sp) return;
-  var seen = false;
-  try { seen = !!sessionStorage.getItem("aa-splash"); } catch (e) {}
-  if (reduce || seen) { sp.remove(); return; }
-  var beats = ["T-03", "T-01", "LIFTOFF"], i = 0, done = false;
-  var label = sp.querySelector(".aa-splash-beat");
-  var bar = sp.querySelector(".aa-splash-bar i");
-  function finish() {
-    if (done) return;
-    done = true;
-    sp.classList.add("aa-done");
-    try { sessionStorage.setItem("aa-splash", "1"); } catch (e) {}
-    setTimeout(function () { sp.remove(); }, 450);
-  }
-  function next() {
-    if (done) return;
-    if (i >= beats.length) { finish(); return; }
-    label.textContent = beats[i];
-    if (bar) bar.style.transform = "translateX(" + (i * 100) + "%)";
-    sp.classList.add("aa-beat");
-    setTimeout(function () { sp.classList.remove("aa-beat"); }, 420);
-    i++;
-    setTimeout(next, 520);
-  }
-  sp.addEventListener("click", finish);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") finish(); });
-  setTimeout(next, 120);
+  if (mq.addEventListener) mq.addEventListener("change", apply);
+  apply();
 })();
 </script>
-
 </body>
 </html>
