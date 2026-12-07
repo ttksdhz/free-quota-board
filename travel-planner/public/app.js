@@ -98,6 +98,7 @@ function normTrip(t) {
     chat: parseJson(pick(t, 'chat', 'chat_json'), []) || [],
     status: t.status || 'draft',
     openedAt: pick(t, 'openedAt', 'opened_at') || '',
+    creatorName: pick(t, 'creatorName', 'creator_name') || '',
     createdAt: pick(t, 'createdAt', 'created_at') || '',
     updatedAt: pick(t, 'updatedAt', 'updated_at') || '',
   };
@@ -147,6 +148,7 @@ const state = {
   roomJustCreated: null,      // {id, roomCode} 本次点按创建的房间
   trip: null,                 // 当前详情行程
   briefs: [],
+  editingNames: [],           // 正在填需求的人名（presence，60 秒过期）
   picks: [],
   wishes: [],
   weather: null,
@@ -163,6 +165,7 @@ const state = {
   generating: false,
   genStep: 0,
   pollTimer: null,
+  presenceTimer: null,        // “正在填写”心跳定时器（20 秒一次）
   formPicks: [],              // 表单内 AI 推荐地点分桶结果
   formRemovedPickIds: [],
   previewLoading: false,
@@ -200,6 +203,26 @@ async function render() {
 }
 function stopPoll() {
   if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+  stopPresenceHeartbeat();
+}
+
+/* ---------- 成员“正在填写”状态（1.1.7 presence） ---------- */
+function startPresenceHeartbeat() {
+  stopPresenceHeartbeat();
+  const mark = async () => {
+    if (!state.trip || !state.myName) return;
+    try { await api('markbriefediting', { tripId: state.trip.id, personName: state.myName }); } catch (e) { /* 下次心跳再试 */ }
+  };
+  mark();
+  state.presenceTimer = setInterval(mark, 20000);
+}
+function stopPresenceHeartbeat() {
+  if (state.presenceTimer) { clearInterval(state.presenceTimer); state.presenceTimer = null; }
+}
+async function clearPresence() {
+  stopPresenceHeartbeat();
+  if (!state.trip || !state.myName) return;
+  try { await api('clearbriefediting', { tripId: state.trip.id, personName: state.myName }); } catch (e) { /* 尽力而为 */ }
 }
 
 /* ---------- 主题 ---------- */
@@ -304,6 +327,7 @@ async function renderHome(app) {
       <button class="btn btn-primary" id="btn-new-trip">${state.showNewForm ? '收起' : '＋ 新建规划'}</button>
     </div>
   </header>
+  ${state.myName ? `<div class="identity-bar">你是：${esc(state.myName)} <button class="linkbtn" id="btn-switch-identity-home">切换</button></div>` : ''}
 
   <section class="join-card">
     ${room ? joinCardRoomHtml(room) : `
@@ -322,6 +346,12 @@ async function renderHome(app) {
 
   // 事件绑定
   $('#btn-settings').onclick = () => go('/settings');
+  const switchHomeBtn = $('#btn-switch-identity-home');
+  if (switchHomeBtn) switchHomeBtn.onclick = () => {
+    state.myName = '';
+    localStorage.removeItem('tp_my_name');
+    showIdentityModal(() => { renderHome($('#app')); }, '进入');
+  };
   $('#btn-new-trip').onclick = () => {
     state.showNewForm = !state.showNewForm;
     state.formDismissed = !state.showNewForm;
@@ -363,7 +393,7 @@ async function onCreateRoom() {
   const old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '创建中…'; }
   try {
-    const data = await api('createroom');
+    const data = await api('createroom', { personName: state.myName });
     const roomCode = pick(data, 'roomCode', 'room_code') || '';
     state.roomJustCreated = { id: data.id, roomCode };
     state.latestUnopenedRoom = state.roomJustCreated;
@@ -691,11 +721,11 @@ function mountTripForm(root, trip, opts) {
           name: p.name, category: p.category, highlight: p.highlight,
           basis: p.basis, sourcePlatform: p.sourcePlatform, sourceUrl: p.sourceUrl, bucket: p.bucket,
         }));
-        const data = await api('createtrip', Object.assign({}, v, { picks }));
+        const data = await api('createtrip', Object.assign({}, v, { picks, personName: state.myName }));
         toast('已保存');
         if (opts && opts.onSaved) opts.onSaved(normTrip({ id: data.id, roomCode: pick(data, 'roomCode', 'room_code'), destination: v.destination }));
       } else {
-        await api('updatetrip', Object.assign({ id: trip.id }, v));
+        await api('updatetrip', Object.assign({ id: trip.id, personName: state.myName }, v));
         // 同步地点分桶：新增 / 移动 / 删除
         for (const p of state.formPicks) {
           if (p.id) { if (p.bucketChanged) await api('setplacebucket', { id: p.id, bucket: p.bucket }); }
@@ -838,7 +868,7 @@ async function loadDetailData(id) {
   const t = await loadTripById(id);
   state.trip = t;
   const [briefs, picks, wishes, checkins] = await Promise.all([
-    api('listbriefsubmissions', { tripId: id }).then((d) => (d.submissions || d.briefs || d.list || []).map(normBrief)).catch(() => []),
+    api('listbriefsubmissions', { tripId: id }).then((d) => { state.editingNames = Array.isArray(d.editing) ? d.editing : []; return (d.submissions || d.briefs || d.list || []).map(normBrief); }).catch(() => []),
     api('listplacepicks', { tripId: id }).then((d) => (d.picks || d.places || d.list || []).map(normPick)).catch(() => []),
     api('listwishes', { tripId: id }).then((d) => (d.wishes || d.list || []).map(normWish)).catch(() => []),
     api('listcheckins', { tripId: id }).then((d) => (d.checkins || d.list || [])).catch(() => []),
@@ -869,7 +899,7 @@ function briefCounts() {
 }
 
 /* ---------- 进房间先问“你是谁” ---------- */
-function showIdentityModal(onDone) {
+function showIdentityModal(onDone, buttonText) {
   const root = $('#modal-root');
   root.innerHTML = `
     <div class="modal-backdrop" id="identity-bg">
@@ -879,7 +909,7 @@ function showIdentityModal(onDone) {
         <div class="field"><input id="identity-name" placeholder="名字或昵称" maxlength="20" autocomplete="off"></div>
         <div class="hint err hidden" id="identity-error">先写上你的名字或昵称</div>
         <div class="btn-row">
-          <button class="btn btn-primary" id="identity-confirm">进入房间</button>
+          <button class="btn btn-primary" id="identity-confirm">${esc(buttonText || '进入房间')}</button>
         </div>
       </div>
     </div>`;
@@ -907,7 +937,7 @@ async function renderDetail(app, id) {
     app.innerHTML = '<div class="error-box">读取失败，请下拉重试或稍后再打开</div><div class="center"><button class="btn" onclick="location.hash=\'\'">← 全部行程</button></div>';
     return;
   }
-  // 进房间前先问“你是谁”；没身份时先弹框，确认后再渲染房间内容
+  // 兜底：正常情况身份在应用启动时已问过；万一进房间时身份为空，再弹一次
   if (!state.myName) {
     showIdentityModal(() => { renderDetail(app, id); });
     return;
@@ -992,14 +1022,15 @@ async function renderDetail(app, id) {
     slot.dataset.open = '1';
     slot.innerHTML = '<div class="card"><div class="rail"><i></i><i></i><i></i></div><h2>调整需求</h2><div id="edit-form-root"></div></div>';
     mountTripForm($('#edit-form-root'), state.trip, {
-      onCancel: () => { slot.innerHTML = ''; slot.dataset.open = ''; },
-      onSaved: async () => { slot.innerHTML = ''; slot.dataset.open = ''; await reloadDetail(); },
+      onCancel: () => { clearPresence(); slot.innerHTML = ''; slot.dataset.open = ''; },
+      onSaved: async () => { await clearPresence(); slot.innerHTML = ''; slot.dataset.open = ''; await reloadDetail(); },
     });
+    startPresenceHeartbeat();
     slot.scrollIntoView({ behavior: 'smooth' });
   };
   $('#btn-edit-brief').onclick = () => {
     const slot = $('#brief-form-slot');
-    if (slot.dataset.open === '1') { slot.innerHTML = ''; slot.dataset.open = ''; return; }
+    if (slot.dataset.open === '1') { clearPresence(); slot.innerHTML = ''; slot.dataset.open = ''; return; }
     openBriefForm();
   };
   // 删除这次规划（页脚，两步确认）
@@ -1048,6 +1079,7 @@ async function renderDetail(app, id) {
     try {
       const d = await api('listbriefsubmissions', { tripId: state.trip.id });
       state.briefs = (d.submissions || d.briefs || d.list || []).map(normBrief);
+      state.editingNames = Array.isArray(d.editing) ? d.editing : [];
       const w = await api('listwishes', { tripId: state.trip.id });
       state.wishes = (w.wishes || w.list || []).map(normWish);
       renderBriefSection();
@@ -1221,6 +1253,39 @@ function renderBriefSection() {
   const placeholders = counts.expected > 0 ? Math.max(0, counts.expected - counts.submitted) : 0;
   const myName = state.myName;
   const myBrief = myName ? state.briefs.find((b) => b.personName === myName) : null;
+  // 1.1.7：成员小框按状态显示——填完“（名字）的需求”，正在填“（名字）正在填写”
+  const editingSet = new Set(state.editingNames || []);
+  const submittedNames = state.briefs.map((b) => b.personName);
+  const creatorName = (t.creatorName || '').trim();
+  const creatorLabel = creatorName ? `（${creatorName}）` : '创建者';
+  const creatorFilling = creatorName ? editingSet.has(creatorName) : false;
+  // 只在填、还没提交的人（创建者除外，已在创建者框里显示）
+  const fillingOnly = (state.editingNames || []).filter((n) => n && !submittedNames.includes(n) && n !== creatorName);
+  const effPlaceholders = Math.max(0, placeholders - fillingOnly.length);
+  const creatorBoxHtml = creatorFilling ? `
+      <div class="member-card creator filling">
+        <h4>${esc(creatorLabel)}正在填写 <span class="badge">创建者</span></h4>
+        <div class="sub">正在填写…</div>
+      </div>` : `
+      <div class="member-card creator">
+        <h4>${esc(creatorLabel)}的需求 <span class="badge">创建者</span></h4>
+        ${briefFieldRows(t).map(([k, v]) => `<div class="mrow"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('') || '<div class="small">需求待填</div>'}
+      </div>`;
+  const memberBoxHtml = (b) => {
+    if (editingSet.has(b.personName)) {
+      return `
+        <div class="member-card filling">
+          <h4>（${esc(b.personName)}）正在填写</h4>
+          <div class="sub">正在填写…</div>
+        </div>`;
+    }
+    return `
+        <div class="member-card">
+          <h4>（${esc(b.personName)}）的需求</h4>
+          ${briefFieldRows(b).map(([k, v]) => `<div class="mrow"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}
+          <button class="linkbtn muted" data-del-brief="${b.id}">删除这份提交</button>
+        </div>`;
+  };
 
   slot.innerHTML = `
   <div class="card">
@@ -1235,18 +1300,15 @@ function renderBriefSection() {
     <details class="fold"><summary>说明</summary><div class="body"><p>房间里每个人各自填一份和创建者相同的需求表单，互不覆盖；应到人数就是需求里填的「人数」。</p></div></details>
     ${counts.expected === 0 ? '<div class="slot dashed">创建者还没在需求里填人数，填好后这里会按人数显示还差几人提交。</div>' : `<p style="margin:8px 0 0; font-weight:600;">${esc(statusLine)}</p>`}
     <div class="member-grid">
-      <div class="member-card creator">
-        <h4>创建者 <span class="badge">创建者</span></h4>
-        ${briefFieldRows(t).map(([k, v]) => `<div class="mrow"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('') || '<div class="small">需求待填</div>'}
-      </div>
-      ${state.briefs.map((b) => `
-        <div class="member-card">
-          <h4>${esc(b.personName)}</h4>
-          ${briefFieldRows(b).map(([k, v]) => `<div class="mrow"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}
-          <button class="linkbtn muted" data-del-brief="${b.id}">删除这份提交</button>
+      ${creatorBoxHtml}
+      ${state.briefs.map(memberBoxHtml).join('')}
+      ${fillingOnly.map((n) => `
+        <div class="member-card filling">
+          <h4>（${esc(n)}）正在填写</h4>
+          <div class="sub">正在填写…</div>
         </div>`).join('')}
-      ${Array.from({ length: placeholders }, (_, i) => `
-        <div class="member-slot">成员 ${counts.submitted + i + 1} · 待提交<br>还没提交需求</div>`).join('')}
+      ${Array.from({ length: effPlaceholders }, (_, i) => `
+        <div class="member-slot">成员 ${counts.submitted + fillingOnly.length + i + 1} · 待提交<br>还没提交需求</div>`).join('')}
     </div>
     <div id="my-brief-form"></div>
   </div>`;
@@ -1254,7 +1316,7 @@ function renderBriefSection() {
   $('#brief-toggle').onclick = () => {
     state.briefFormOpen = !state.briefFormOpen;
     if (state.briefFormOpen) openMyBriefForm(false);
-    else { $('#my-brief-form').innerHTML = ''; renderBriefSection(); }
+    else { clearPresence(); state.briefEditing = false; $('#my-brief-form').innerHTML = ''; renderBriefSection(); }
   };
   $$('[data-del-brief]', slot).forEach((b) => {
     b.onclick = async () => {
@@ -1268,6 +1330,7 @@ async function refreshBriefsOnly() {
   try {
     const d = await api('listbriefsubmissions', { tripId: state.trip.id });
     state.briefs = (d.submissions || d.briefs || d.list || []).map(normBrief);
+    state.editingNames = Array.isArray(d.editing) ? d.editing : [];
     renderBriefSection();
     updateGenButton();
   } catch (e) { toast(e.message); }
@@ -1275,6 +1338,7 @@ async function refreshBriefsOnly() {
 function openMyBriefForm(prefillCreator) {
   state.briefFormOpen = true;
   state.briefEditing = true;
+  startPresenceHeartbeat();
   const host = $('#my-brief-form');
   if (!host) return;
   const myName = state.myName;
@@ -1295,13 +1359,14 @@ function openMyBriefForm(prefillCreator) {
     localStorage.setItem('tp_my_name', state.myName);
   });
   mountTripForm($('#my-brief-form-root'), Object.assign({}, base, { id: undefined }), {
-    onCancel: () => { state.briefEditing = false; state.briefFormOpen = false; renderBriefSection(); },
+    onCancel: () => { clearPresence(); state.briefEditing = false; state.briefFormOpen = false; renderBriefSection(); },
     onSubmit: async (v) => {
       const name = $('#my-name').value.trim();
       if (!name) { toast('先写上你的名字'); $('#my-name').focus(); throw new Error('先写上你的名字'); }
       state.myName = name;
       localStorage.setItem('tp_my_name', name);
       await api('submitbrief', Object.assign({ tripId: state.trip.id, personName: name }, v));
+      await clearPresence();
       toast('已保存你的需求');
       state.briefEditing = false; state.briefFormOpen = false;
       await refreshBriefsOnly();
@@ -2386,5 +2451,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     localStorage.setItem('tp_palette', palette);
     applyPalette(palette);
   } catch (e) { /* 未登录/后端未起时先渲染，页面内会再提示 */ }
+  // 1.1.7：刚开应用先问“你是谁”；没身份时弹框，确认后再渲染首页
+  if (!state.myName) {
+    showIdentityModal(() => render(), '进入');
+    return;
+  }
   render();
 });
