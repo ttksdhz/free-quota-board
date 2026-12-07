@@ -146,6 +146,8 @@ const state = {
   formDismissed: false,   // 用户点“收起”显式收起后，空行程也不再强制展开表单
   joinOpen: false,
   roomJustCreated: null,      // {id, roomCode} 本次点按创建的房间
+  justJoined: false,          // 1.1.9：恢复 1.1.7——刚加入房间时自动展开“我的需求”表单
+  _autoBriefFor: null,        // 1.1.9：恢复 1.1.7——目的地待定时自动展开“调整需求”表单的房间 id
   trip: null,                 // 当前详情行程
   briefs: [],
   editingNames: [],           // 正在填需求的人名（presence，60 秒过期）
@@ -237,7 +239,7 @@ function applyPalette(p) {
 async function loadTrips() {
   state.tripsLoading = true; state.tripsError = false;
   try {
-    const data = await api('listtrips');
+    const data = await api('listtrips', { personName: state.myName });
     const raw = data.trips || data.list || [];
     state.trips = raw.map(normTrip);
     const lur = data.latestUnopenedRoom || data.latest_unopened_room || null;
@@ -439,9 +441,10 @@ function renderJoinPanel() {
     }
     hint.textContent = ''; hint.classList.remove('err');
     const btn = $('#join-submit');
-    btn.disabled = true; btn.textContent = '查找中…';
+    btn.disabled = true; btn.textContent = '加入中…';
     try {
-      const data = await api('findtripbyroomcode', { code });
+      // 1.1.9：加入走 joinroom（记入房间成员），成功才进房间；并恢复 1.1.7——加入落地自动展开“我的需求”表单
+      const data = await api('joinroom', { code, personName: state.myName });
       const trip = normTrip(data.trip);
       if (!trip) {
         hint.textContent = '没找到这个房间号，检查一下有没有输错';
@@ -449,10 +452,10 @@ function renderJoinPanel() {
         btn.disabled = false; btn.textContent = '加入房间';
         return;
       }
-      // 1.1.8：加入房间落地不再自动展开需求表单，先看房间已有内容；表单默认收起，点“填写我的需求”再展开
+      state.justJoined = true;
       go('/trip/' + trip.id);
     } catch (e) {
-      hint.textContent = e.message || '查找失败，请稍后再试';
+      hint.textContent = e.message || '加入失败，请稍后再试';
       hint.classList.add('err');
       btn.disabled = false; btn.textContent = '加入房间';
     }
@@ -726,10 +729,10 @@ function mountTripForm(root, trip, opts) {
         await api('updatetrip', Object.assign({ id: trip.id, personName: state.myName }, v));
         // 同步地点分桶：新增 / 移动 / 删除
         for (const p of state.formPicks) {
-          if (p.id) { if (p.bucketChanged) await api('setplacebucket', { id: p.id, bucket: p.bucket }); }
-          else await api('addplacepick', { tripId: trip.id, name: p.name, category: p.category, highlight: p.highlight, basis: p.basis, sourcePlatform: p.sourcePlatform, sourceUrl: p.sourceUrl, bucket: p.bucket });
+          if (p.id) { if (p.bucketChanged) await api('setplacebucket', { id: p.id, bucket: p.bucket, personName: state.myName }); }
+          else await api('addplacepick', { tripId: trip.id, personName: state.myName, name: p.name, category: p.category, highlight: p.highlight, basis: p.basis, sourcePlatform: p.sourcePlatform, sourceUrl: p.sourceUrl, bucket: p.bucket });
         }
-        for (const pid of state.formRemovedPickIds) { try { await api('deleteplacepick', { id: pid }); } catch (e2) { /* 忽略 */ } }
+        for (const pid of state.formRemovedPickIds) { try { await api('deleteplacepick', { id: pid, personName: state.myName }); } catch (e2) { /* 忽略 */ } }
         toast('需求已更新');
         if (opts && opts.onSaved) opts.onSaved(trip);
       }
@@ -742,7 +745,7 @@ function mountTripForm(root, trip, opts) {
 
   // 编辑已有行程时，把已存地点清单也放进表单分桶
   if (isEdit && trip.id) {
-    api('listplacepicks', { tripId: trip.id }).then((data) => {
+    api('listplacepicks', { tripId: trip.id, personName: state.myName }).then((data) => {
       const list = (data.picks || data.places || data.list || []).map(normPick);
       state.formPicks = list.filter((p) => p.bucket === 'must' || p.bucket === 'consider');
       renderFormBuckets(root);
@@ -856,9 +859,9 @@ function bindPlaceCardButtons(el, data, onDrop) {
 
 /* ---------- 详情页 ---------- */
 async function loadTripById(id) {
-  const data = await api('listtrips');
-  const raw = data.trips || data.list || [];
-  const found = raw.map(normTrip).find((t) => t.id === id);
+  // 1.1.9：详情页取行程本身走 gettrip（带身份）；非成员服务端抛 not_member，loadDetailData 透传给 renderDetail 显示加入提示
+  const data = await api('gettrip', { id, personName: state.myName });
+  const found = normTrip(data.trip);
   if (!found) throw new Error('找不到这个行程');
   return found;
 }
@@ -866,22 +869,22 @@ async function loadDetailData(id) {
   const t = await loadTripById(id);
   state.trip = t;
   const [briefs, picks, wishes, checkins] = await Promise.all([
-    api('listbriefsubmissions', { tripId: id }).then((d) => { state.editingNames = Array.isArray(d.editing) ? d.editing : []; return (d.submissions || d.briefs || d.list || []).map(normBrief); }).catch(() => []),
-    api('listplacepicks', { tripId: id }).then((d) => (d.picks || d.places || d.list || []).map(normPick)).catch(() => []),
-    api('listwishes', { tripId: id }).then((d) => (d.wishes || d.list || []).map(normWish)).catch(() => []),
-    api('listcheckins', { tripId: id }).then((d) => (d.checkins || d.list || [])).catch(() => []),
+    api('listbriefsubmissions', { tripId: id, personName: state.myName }).then((d) => { state.editingNames = Array.isArray(d.editing) ? d.editing : []; return (d.submissions || d.briefs || d.list || []).map(normBrief); }).catch(() => []),
+    api('listplacepicks', { tripId: id, personName: state.myName }).then((d) => (d.picks || d.places || d.list || []).map(normPick)).catch(() => []),
+    api('listwishes', { tripId: id, personName: state.myName }).then((d) => (d.wishes || d.list || []).map(normWish)).catch(() => []),
+    api('listcheckins', { tripId: id, personName: state.myName }).then((d) => (d.checkins || d.list || [])).catch(() => []),
   ]);
   state.briefs = briefs; state.picks = picks; state.wishes = wishes; state.checkins = checkins;
   state.weather = null; state.route = null;
   if (t.startDate) {
-    api('getweather', { id }).then((d) => {
+    api('getweather', { id, personName: state.myName }).then((d) => {
       state.weather = d;
       const el = $('#weather-slot');
       if (el && state.view === 'detail') el.innerHTML = weatherHtml();
     }).catch(() => {});
   }
   if (t.plan && t.plan.days && t.plan.days.length) {
-    api('getdayroute', { id }).then((d) => {
+    api('getdayroute', { id, personName: state.myName }).then((d) => {
       state.route = d;
       if (state.view === 'detail') renderPlanSection();
     }).catch(() => {});
@@ -936,11 +939,70 @@ function showIdentityModal(onDone, buttonText) {
   setTimeout(() => input.focus(), 60);
 }
 
+// 1.1.9：非成员打开房间只显示加入提示，不显示任何内容（不透房间号、不透目的地）
+function renderJoinPrompt(app, id) {
+  app.innerHTML = `
+  <header class="topbar">
+    <button class="btn btn-ghost" id="btn-back">← 全部行程</button>
+  </header>
+  <div class="card">
+    <div class="rail"><i></i><i></i><i></i></div>
+    <h2>这个房间是别人的</h2>
+    <p class="sub">只有加入这个房间的人才能看到里面的内容。输入房间号加入吧。</p>
+    <label>房间号（6 位字母或数字）</label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <input id="join-code-prompt" class="room-code-input" maxlength="6" placeholder="ABC123" autocomplete="off" style="flex:1; min-width:160px;">
+      <button class="btn btn-primary" id="join-submit-prompt">加入房间</button>
+    </div>
+    <div class="hint err" id="join-hint-prompt"></div>
+  </div>`;
+  $('#btn-back').onclick = () => go('');
+  const input = $('#join-code-prompt');
+  input.addEventListener('input', () => {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoinPrompt(); });
+  $('#join-submit-prompt').onclick = doJoinPrompt;
+  setTimeout(() => input.focus(), 60);
+
+  async function doJoinPrompt() {
+    const hint = $('#join-hint-prompt');
+    const code = input.value.trim();
+    if (code.length < 6) {
+      hint.textContent = '房间号是 6 位字母或数字，看看是不是少输了';
+      return;
+    }
+    hint.textContent = '';
+    const btn = $('#join-submit-prompt');
+    btn.disabled = true; btn.textContent = '加入中…';
+    try {
+      const data = await api('joinroom', { code, personName: state.myName });
+      const trip = normTrip(data.trip);
+      if (!trip) {
+        hint.textContent = '没找到这个房间号，检查一下有没有输错';
+        btn.disabled = false; btn.textContent = '加入房间';
+        return;
+      }
+      state.justJoined = true;
+      await renderDetail(app, trip.id);
+    } catch (e) {
+      hint.textContent = e.message || '加入失败，请稍后再试';
+      btn.disabled = false; btn.textContent = '加入房间';
+    }
+  }
+}
+
 async function renderDetail(app, id) {
   app.innerHTML = '<div class="loading">正在打开你的旅行手账…</div>';
   try {
     await loadDetailData(id);
   } catch (e) {
+    if (e && e.message === 'not_member') {
+      // 非成员：没身份先问名字，问完再显示加入提示
+      if (!state.myName) { showIdentityModal(() => { renderDetail(app, id); }); return; }
+      renderJoinPrompt(app, id);
+      return;
+    }
     app.innerHTML = '<div class="error-box">读取失败，请下拉重试或稍后再打开</div><div class="center"><button class="btn" onclick="location.hash=\'\'">← 全部行程</button></div>';
     return;
   }
@@ -950,7 +1012,7 @@ async function renderDetail(app, id) {
     return;
   }
   // 打开详情页：置 opened_at（后端若无此动作则忽略失败）
-  api('markopened', { id }).catch(() => {});
+  api('markopened', { id, personName: state.myName }).catch(() => {});
   state.justJoinedHandled = false;
   const t = state.trip;
   const hasPlan = !!(t.plan && t.plan.days && t.plan.days.length);
@@ -1048,7 +1110,7 @@ async function renderDetail(app, id) {
   const delOk = $('#btn-confirm-delete');
   if (delOk) delOk.onclick = async () => {
     delOk.disabled = true; delOk.textContent = '删除中…';
-    try { await api('deletetrip', { id: state.trip.id }); toast('已删除'); go(''); }
+    try { await api('deletetrip', { id: state.trip.id, personName: state.myName }); toast('已删除'); go(''); }
     catch (e) { toast(e.message || '删除失败'); delOk.disabled = false; delOk.textContent = '确认删除'; }
   };
   const editPlanBtn = $('#btn-edit-plan');
@@ -1058,9 +1120,20 @@ async function renderDetail(app, id) {
 
   renderRoomShare();
   renderWeatherSlot();
-  // 1.1.8：进房间先看已有内容（目的地/日期/人数、成员汇总、地点清单），需求表单默认收起；
-  // “我的需求”表单点成员汇总里的“填写我的需求”展开，“调整需求”表单点上方按钮展开，不再自动展开挡在前面
   renderBriefSection();
+  // 1.1.9：恢复 1.1.7 的进房间自动展开——刚加入房间自动展开“我的需求”表单（预填创建者需求作起点）；
+  // 否则目的地待定时自动展开“调整需求”表单；只展开其一，避免两个表单同时挡在前面
+  const wasJustJoined = !!state.justJoined;
+  if (wasJustJoined && !state.justJoinedHandled) {
+    state.justJoinedHandled = true;
+    state.justJoined = false;
+    openMyBriefForm(true);
+    const bt = $('#brief-toggle');
+    if (bt) bt.textContent = '收起';
+  } else if ((!t.destination || t.destination === '待定') && state._autoBriefFor !== id) {
+    state._autoBriefFor = id;
+    openBriefForm();
+  }
   renderPlacesSection();
   renderWishesSection();
   if (hasPlan) renderPlanSection();
@@ -1075,10 +1148,10 @@ async function renderDetail(app, id) {
     if (state.view !== 'detail') return;
     if (state.briefEditing) return;
     try {
-      const d = await api('listbriefsubmissions', { tripId: state.trip.id });
+      const d = await api('listbriefsubmissions', { tripId: state.trip.id, personName: state.myName });
       state.briefs = (d.submissions || d.briefs || d.list || []).map(normBrief);
       state.editingNames = Array.isArray(d.editing) ? d.editing : [];
-      const w = await api('listwishes', { tripId: state.trip.id });
+      const w = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
       state.wishes = (w.wishes || w.list || []).map(normWish);
       renderBriefSection();
       renderWishesSection();
@@ -1136,7 +1209,7 @@ async function onGenerate(force) {
     if (state.genStep < GEN_STEPS.length - 1) { state.genStep++; renderProg(); }
   }, 6000);
   try {
-    const data = await api('generateplan', { id: state.trip.id });
+    const data = await api('generateplan', { id: state.trip.id, personName: state.myName });
     state.genStep = GEN_STEPS.length;
     renderProg();
     if (data.plan) state.trip.plan = parseJson(data.plan, data.plan);
@@ -1319,14 +1392,14 @@ function renderBriefSection() {
   $$('[data-del-brief]', slot).forEach((b) => {
     b.onclick = async () => {
       if (!confirm('删除这份成员提交？')) return;
-      try { await api('deletebriefsubmission', { id: Number(b.dataset.delBrief) }); await refreshBriefsOnly(); } catch (e) { toast(e.message); }
+      try { await api('deletebriefsubmission', { id: Number(b.dataset.delBrief), personName: state.myName }); await refreshBriefsOnly(); } catch (e) { toast(e.message); }
     };
   });
   if (state.briefFormOpen) openMyBriefForm(false);
 }
 async function refreshBriefsOnly() {
   try {
-    const d = await api('listbriefsubmissions', { tripId: state.trip.id });
+    const d = await api('listbriefsubmissions', { tripId: state.trip.id, personName: state.myName });
     state.briefs = (d.submissions || d.briefs || d.list || []).map(normBrief);
     state.editingNames = Array.isArray(d.editing) ? d.editing : [];
     renderBriefSection();
@@ -1486,9 +1559,9 @@ function bindPlanSection(plan) {
       const done = btn.dataset.done === '1';
       btn.disabled = true;
       try {
-        if (done) await api('uncheckin', { tripId: state.trip.id, day, time, title });
-        else await api('checkin', { tripId: state.trip.id, day, time, title });
-        const d = await api('listcheckins', { tripId: state.trip.id });
+        if (done) await api('uncheckin', { tripId: state.trip.id, personName: state.myName, day, time, title });
+        else await api('checkin', { tripId: state.trip.id, personName: state.myName, day, time, title });
+        const d = await api('listcheckins', { tripId: state.trip.id, personName: state.myName });
         state.checkins = d.checkins || d.list || [];
         renderPlanSection();
         toast(done ? '已取消打卡' : '已打卡：到了');
@@ -1604,7 +1677,7 @@ async function saveEditedPlan() {
     if (plan.days[di] && plan.days[di].items[i]) plan.days[di].items[i].cost = Number(inp.value) || 0;
   });
   try {
-    await api('saveplan', { id: state.trip.id, plan });
+    await api('saveplan', { id: state.trip.id, personName: state.myName, plan });
     state.trip.plan = plan;
     state.editPlan = false;
     toast('行程已保存');
@@ -1714,7 +1787,7 @@ function renderPlacesSection() {
     if (errEl) errEl.classList.add('hidden');
     try {
       await api('addplacepick', {
-        tripId: state.trip.id, name,
+        tripId: state.trip.id, personName: state.myName, name,
         category: $('#add-cat').value, highlight: '',
         bucket: $('#add-bucket').value,
       });
@@ -1754,7 +1827,7 @@ function renderBuckets() {
       $$('[data-to]', el).forEach((b) => { b.onclick = () => movePick(p, b.dataset.to); });
       const del = $('[data-del]', el);
       if (del) del.onclick = async () => {
-        try { await api('deleteplacepick', { id: p.id }); await refreshPicksOnly(); } catch (e) { toast(e.message); }
+        try { await api('deleteplacepick', { id: p.id, personName: state.myName }); await refreshPicksOnly(); } catch (e) { toast(e.message); }
       };
     });
   });
@@ -1762,14 +1835,14 @@ function renderBuckets() {
 async function movePick(p, bucket) {
   if (p.bucket === bucket) return;
   try {
-    await api('setplacebucket', { id: p.id, bucket });
+    await api('setplacebucket', { id: p.id, bucket, personName: state.myName });
     p.bucket = bucket;
     renderBuckets();
   } catch (e) { toast(e.message || '移动失败'); }
 }
 async function refreshPicksOnly() {
   try {
-    const d = await api('listplacepicks', { tripId: state.trip.id });
+    const d = await api('listplacepicks', { tripId: state.trip.id, personName: state.myName });
     state.picks = (d.picks || d.places || d.list || []).map(normPick);
     renderBuckets();
   } catch (e) { toast(e.message); }
@@ -1780,7 +1853,7 @@ async function onSuggestPlaces() {
   btn.disabled = true; btn.textContent = '搜索中…';
   if (slot) slot.innerHTML = '<div class="sub">正在按分类直接搜索目的地并行取证…</div>';
   try {
-    const data = await api('suggestplaces', { tripId: state.trip.id });
+    const data = await api('suggestplaces', { tripId: state.trip.id, personName: state.myName });
     const added = data.added || data.count || 0;
     toast(added ? '已加入候选池 ' + added + ' 个' : '没有找到新地点');
     await refreshPicksOnly();
@@ -1872,7 +1945,7 @@ function renderWishesSection() {
       localStorage.setItem('tp_my_name', personName);
       state.wishEditingId = null;
       state.wishFormOpen = false;
-      const d = await api('listwishes', { tripId: state.trip.id });
+      const d = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
       state.wishes = (d.wishes || d.list || []).map(normWish);
       renderWishesSection();
       toast(editing ? '想法已更新' : '想法已提交');
@@ -1885,8 +1958,8 @@ function renderWishesSection() {
     b.onclick = async () => {
       if (!confirm('删除这条想法？')) return;
       try {
-        await api('deletewish', { id: Number(b.dataset.delWish) });
-        const d = await api('listwishes', { tripId: state.trip.id });
+        await api('deletewish', { id: Number(b.dataset.delWish), personName: state.myName });
+        const d = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
         state.wishes = (d.wishes || d.list || []).map(normWish);
         renderWishesSection();
       } catch (e) { toast(e.message); }
@@ -1989,9 +2062,9 @@ function mountFab() {
     const btn = $('#fab-send');
     btn.disabled = true; btn.textContent = '调整中…';
     try {
-      const data = await api('adjustplan', { id: state.trip.id, instruction: text });
+      const data = await api('adjustplan', { id: state.trip.id, personName: state.myName, instruction: text });
       if (data.plan) state.trip.plan = parseJson(data.plan, data.plan);
-      const d = await api('listtrips');
+      const d = await api('listtrips', { personName: state.myName });
       const raw = d.trips || d.list || [];
       const fresh = raw.map(normTrip).find((x) => x.id === state.trip.id);
       if (fresh) { state.trip.chat = fresh.chat; if (fresh.plan) state.trip.plan = fresh.plan; }
