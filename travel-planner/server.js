@@ -122,6 +122,8 @@ CREATE TABLE IF NOT EXISTS brief_submissions(id INTEGER PRIMARY KEY AUTOINCREMEN
 
 CREATE TABLE IF NOT EXISTS brief_presence(trip_id INTEGER NOT NULL, person_name TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(trip_id, person_name));
 
+CREATE TABLE IF NOT EXISTS room_members(trip_id INTEGER NOT NULL, person_name TEXT NOT NULL, joined_at TEXT NOT NULL, PRIMARY KEY(trip_id, person_name));
+
 CREATE TABLE IF NOT EXISTS place_picks(id INTEGER PRIMARY KEY AUTOINCREMENT, trip_id INTEGER NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL,
   highlight TEXT DEFAULT '', basis TEXT DEFAULT '', source_platform TEXT DEFAULT '', source_url TEXT DEFAULT '',
   bucket TEXT NOT NULL DEFAULT 'pool', created_at TEXT NOT NULL);
@@ -221,6 +223,33 @@ function getTripOrThrow(id) {
   const t = db.prepare('SELECT * FROM trips WHERE id=?').get(num(id, 0));
   if (!t) throw new Error('行程不存在');
   return t;
+}
+
+// ---- 房间成员（1.1.9：房间按人隔离，只有加入房间的人才能看到内容）----
+// 孤儿行程：1.1.7 之前建的、creator_name 为空且没有任何成员/提交的，先当作谁都能看，
+// 避免它们直接消失；一旦有人加入或提交需求，就按正常成员规则走。
+function isOrphanTrip(t) {
+  if ((t.creator_name || '').trim()) return false;
+  if (db.prepare('SELECT 1 FROM room_members WHERE trip_id=? LIMIT 1').get(t.id)) return false;
+  if (db.prepare('SELECT 1 FROM brief_submissions WHERE trip_id=? LIMIT 1').get(t.id)) return false;
+  return true;
+}
+function isMember(t, personName) {
+  if (isOrphanTrip(t)) return true;
+  const name = str(personName).trim();
+  if (!name) return false;
+  if ((t.creator_name || '').trim() === name) return true;
+  if (db.prepare('SELECT 1 FROM room_members WHERE trip_id=? AND person_name=?').get(t.id, name)) return true;
+  return !!db.prepare('SELECT 1 FROM brief_submissions WHERE trip_id=? AND person_name=?').get(t.id, name);
+}
+function requireMember(t, personName) {
+  if (!isMember(t, personName)) throw new Error('not_member');
+}
+function addMember(tripId, personName) {
+  const name = str(personName).trim();
+  if (!name) return;
+  db.prepare('INSERT OR IGNORE INTO room_members(trip_id, person_name, joined_at) VALUES(?,?,?)')
+    .run(tripId, name, nowISO());
 }
 
 const DEFAULT_BUDGET_DETAIL = {
@@ -947,6 +976,7 @@ const actions = {};
 // ---- 行程 / 房间 ----
 actions.createroom = async (body) => {
   const t = insertTrip({ destination: '待定', room_code: allocRoomCode(), creator_name: str(body && body.personName).trim() });
+  addMember(t.id, t.creator_name);
   return { id: t.id, roomCode: t.room_code };
 };
 
@@ -954,6 +984,7 @@ actions.createtrip = async (body) => {
   if (!str(body.destination).trim()) throw new Error('目的地必填');
   const f = deriveDays(tripFieldsFromBody(body));
   const t = insertTrip({ ...f, room_code: allocRoomCode(), creator_name: str(body.personName).trim() });
+  addMember(t.id, t.creator_name);
   const picks = Array.isArray(body.picks) ? body.picks : [];
   for (const p of picks) {
     if (!p || !str(p.name).trim()) continue;
@@ -964,21 +995,32 @@ actions.createtrip = async (body) => {
   return { id: t.id, roomCode: t.room_code };
 };
 
-actions.listtrips = async () => {
+actions.listtrips = async (body) => {
+  // 1.1.9：只返回请求人是成员的行程；personName 为空时返回空列表，绝不返回全部
+  const name = str(body && body.personName).trim();
   const rows = db.prepare('SELECT * FROM trips ORDER BY updated_at DESC, id DESC').all();
-  const trips = rows.map(tripOut);
+  const trips = rows.filter((t) => isMember(t, name)).map(tripOut);
   const cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 19) + '+08:00';
-  const latest = db.prepare(
-    "SELECT id, room_code FROM trips WHERE opened_at IS NULL AND created_at >= ? ORDER BY created_at DESC, id DESC LIMIT 1"
-  ).get(cutoff);
+  const candidates = db.prepare(
+    "SELECT id, room_code, creator_name FROM trips WHERE opened_at IS NULL AND created_at >= ? ORDER BY created_at DESC, id DESC"
+  ).all(cutoff);
+  const latest = candidates.find((t) => isMember(t, name));
   return {
     trips,
     latestUnopenedRoom: latest ? { id: latest.id, roomCode: latest.room_code } : null,
   };
 };
 
+// 详情页取行程本身：非成员抛 not_member（前端据此显示加入提示，不返回内容）
+actions.gettrip = async (body) => {
+  const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
+  return { trip: tripOut(trip) };
+};
+
 actions.updatetrip = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   if (body.destination !== undefined && !str(body.destination).trim()) throw new Error('目的地必填');
   const f = deriveDays(tripFieldsFromBody(body));
   const keys = Object.keys(f);
@@ -997,7 +1039,8 @@ actions.updatetrip = async (body) => {
 
 actions.deletetrip = async (body) => {
   const trip = getTripOrThrow(body.id);
-  for (const tbl of ['brief_submissions', 'brief_presence', 'place_picks', 'wishes', 'checkins']) {
+  requireMember(trip, body.personName);
+  for (const tbl of ['brief_submissions', 'brief_presence', 'place_picks', 'wishes', 'checkins', 'room_members']) {
     db.prepare(`DELETE FROM ${tbl} WHERE trip_id=?`).run(trip.id);
   }
   db.prepare('DELETE FROM trips WHERE id=?').run(trip.id);
@@ -1008,12 +1051,26 @@ actions.findtripbyroomcode = async (body) => {
   const code = str(body.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (!code) return { trip: null };
   const t = db.prepare('SELECT * FROM trips WHERE room_code=?').get(code);
-  return { trip: t ? tripOut(t) : null };
+  // 1.1.9：只返回存在性与 id/房间号，不返回行程内容（内容要加入后才能看）；加入走 joinroom
+  return { trip: t ? { id: t.id, roomCode: t.room_code } : null };
+};
+
+// 加入房间：按房间号找到行程就记入 room_members，返回完整行程；找不到返回 {trip: null}
+actions.joinroom = async (body) => {
+  const code = str(body.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const name = str(body.personName).trim();
+  if (!code) return { trip: null };
+  if (!name) throw new Error('请先填写名字');
+  const t = db.prepare('SELECT * FROM trips WHERE room_code=?').get(code);
+  if (!t) return { trip: null };
+  addMember(t.id, name);
+  return { trip: tripOut(t) };
 };
 
 // Docker 版内部接口（不在 space 39 个动作内）：打开详情页时标记已打开，首页房间号随之消失
 actions.markopened = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   const now = nowISO();
   db.prepare('UPDATE trips SET opened_at=?, updated_at=? WHERE id=?').run(now, now, trip.id);
   return { id: trip.id, openedAt: now };
@@ -1089,6 +1146,7 @@ actions.savesettings = async (body) => {
 actions.submitbrief = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   if (!str(body.personName).trim()) throw new Error('请填写提交人的名字');
+  requireMember(trip, body.personName);
   if (!str(body.destination).trim()) throw new Error('目的地必填');
   const f = deriveDays(tripFieldsFromBody(body));
   const now = nowISO();
@@ -1106,6 +1164,7 @@ actions.submitbrief = async (body) => {
       transport_out=?, transport_back=?, transport_local=?, transport_pref=?, updated_at=? WHERE id=?`)
       .run(...vals, now, existing.id);
     db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
+    addMember(trip.id, str(body.personName).trim());
     return { id: existing.id, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(existing.id)) };
   }
   const res = db.prepare(`INSERT INTO brief_submissions(trip_id, person_name, origin, destination, start_date,
@@ -1114,11 +1173,13 @@ actions.submitbrief = async (body) => {
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(trip.id, str(body.personName).trim(), ...vals, now, now);
   db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
+  addMember(trip.id, str(body.personName).trim());
   return { id: res.lastInsertRowid, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(res.lastInsertRowid)) };
 };
 
 actions.listbriefsubmissions = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const rows = db.prepare('SELECT * FROM brief_submissions WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   return { submissions: rows.map(briefOut), editing: livePresenceNames(trip.id) };
 };
@@ -1126,6 +1187,7 @@ actions.listbriefsubmissions = async (body) => {
 actions.deletebriefsubmission = async (body) => {
   const row = db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(num(body.id, 0));
   if (!row) throw new Error('该条提交不存在');
+  requireMember(getTripOrThrow(row.trip_id), body.personName);
   db.prepare('DELETE FROM brief_submissions WHERE id=?').run(row.id);
   return { deleted: true };
 };
@@ -1147,12 +1209,14 @@ actions.markbriefediting = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   const name = str(body.personName).trim();
   if (!name) throw new Error('请填写名字');
+  requireMember(trip, body.personName);
   db.prepare('INSERT OR REPLACE INTO brief_presence(trip_id, person_name, updated_at) VALUES(?,?,?)')
     .run(trip.id, name, nowISO());
   return { ok: true };
 };
 actions.clearbriefediting = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const name = str(body.personName).trim();
   if (!name) return { ok: true };
   db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, name);
@@ -1233,6 +1297,7 @@ actions.previewplaces = async (body) => {
 
 actions.suggestplaces = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const places = await runPlaceSearch(trip.destination, {
     origin: trip.origin, days: trip.days, travelers: trip.travelers,
     interests: trip.interests, mustVisit: trip.must_visit, pace: trip.pace,
@@ -1251,6 +1316,7 @@ actions.suggestplaces = async (body) => {
 
 actions.listplacepicks = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const rows = db.prepare('SELECT * FROM place_picks WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   return { picks: rows.map(pickOut) };
 };
@@ -1258,6 +1324,7 @@ actions.listplacepicks = async (body) => {
 actions.setplacebucket = async (body) => {
   const row = db.prepare('SELECT * FROM place_picks WHERE id=?').get(num(body.id, 0));
   if (!row) throw new Error('该地点不存在');
+  requireMember(getTripOrThrow(row.trip_id), body.personName);
   const bucket = str(body.bucket);
   if (!['pool', 'must', 'consider'].includes(bucket)) throw new Error('bucket 只能是 pool / must / consider');
   db.prepare('UPDATE place_picks SET bucket=? WHERE id=?').run(bucket, row.id);
@@ -1266,6 +1333,7 @@ actions.setplacebucket = async (body) => {
 
 actions.addplacepick = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   if (!str(body.name).trim()) throw new Error('地点名必填');
   const res = db.prepare('INSERT INTO place_picks(trip_id, name, category, highlight, basis, source_platform, source_url, bucket, created_at) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(trip.id, str(body.name).trim(), str(body.category) || '景点', str(body.highlight),
@@ -1277,6 +1345,7 @@ actions.addplacepick = async (body) => {
 actions.deleteplacepick = async (body) => {
   const row = db.prepare('SELECT * FROM place_picks WHERE id=?').get(num(body.id, 0));
   if (!row) throw new Error('该地点不存在');
+  requireMember(getTripOrThrow(row.trip_id), body.personName);
   db.prepare('DELETE FROM place_picks WHERE id=?').run(row.id);
   return { deleted: true };
 };
@@ -1284,6 +1353,7 @@ actions.deleteplacepick = async (body) => {
 // ---- 想法 ----
 actions.listwishes = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const rows = db.prepare('SELECT * FROM wishes WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   return { wishes: rows.map(wishOut) };
 };
@@ -1291,6 +1361,7 @@ actions.listwishes = async (body) => {
 actions.addwish = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   if (!str(body.personName).trim()) throw new Error('先写上是谁的想法（名字或昵称）');
+  requireMember(trip, body.personName);
   const now = nowISO();
   const res = db.prepare(`INSERT INTO wishes(trip_id, person_name, want_places, must_play, budget_cap, pace,
     diet, transport_ok, time_limits, notes, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -1304,6 +1375,7 @@ actions.updatewish = async (body) => {
   const row = db.prepare('SELECT * FROM wishes WHERE id=?').get(num(body.id, 0));
   if (!row) throw new Error('该想法不存在');
   if (!str(body.personName).trim()) throw new Error('先写上是谁的想法（名字或昵称）');
+  requireMember(getTripOrThrow(row.trip_id), body.personName);
   const sets = [];
   const vals = [];
   const map = {
@@ -1327,6 +1399,7 @@ actions.updatewish = async (body) => {
 actions.deletewish = async (body) => {
   const row = db.prepare('SELECT * FROM wishes WHERE id=?').get(num(body.id, 0));
   if (!row) throw new Error('该想法不存在');
+  requireMember(getTripOrThrow(row.trip_id), body.personName);
   db.prepare('DELETE FROM wishes WHERE id=?').run(row.id);
   return { deleted: true };
 };
@@ -1462,6 +1535,7 @@ function stampPlanWeather(plan, trip, weather) {
 
 actions.generateplan = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   const settings = getSettings();
   if (!settings.api_key) throw new Error(NO_KEY_ERROR);
   const { prompt, weather } = await buildPlanPrompt(trip, '');
@@ -1477,6 +1551,7 @@ actions.generateplan = async (body) => {
 
 actions.adjustplan = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   if (!str(body.instruction).trim()) throw new Error('请填写调整指令');
   const settings = getSettings();
   if (!settings.api_key) throw new Error(NO_KEY_ERROR);
@@ -1498,6 +1573,7 @@ actions.adjustplan = async (body) => {
 
 actions.saveplan = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   if (!body.plan || typeof body.plan !== 'object') throw new Error('行程内容必填');
   const plan = normalizePlan(body.plan);
   db.prepare('UPDATE trips SET plan_json=?, status=?, updated_at=? WHERE id=?')
@@ -1508,6 +1584,7 @@ actions.saveplan = async (body) => {
 // ---- 天气 ----
 actions.getweather = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   const weather = await computeWeather(trip, bool(body.force));
   return { days: weather.days, source: weather.source, warning: weather.warning, weather };
 };
@@ -1563,6 +1640,7 @@ actions.testqweather = async () => {
 // ---- 路线 ----
 actions.getdayroute = async (body) => {
   const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
   const plan = safeJson(trip.plan_json, null);
   if (!plan || !Array.isArray(plan.days) || !plan.days.length) throw new Error('还没有生成行程');
   const center = await geocodeCity(trip.destination);
@@ -1752,6 +1830,7 @@ actions.getlocationstatus = async () => {
 
 actions.checkin = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   if (body.day == null || !str(body.time) || !str(body.title).trim()) throw new Error('tripId、day、time、title 必填');
   const now = nowISO();
   const res = db.prepare('INSERT INTO checkins(trip_id, day, time, title, source, created_at) VALUES(?,?,?,?,?,?)')
@@ -1778,6 +1857,7 @@ actions.checkin = async (body) => {
 
 actions.uncheckin = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   if (body.day == null || !str(body.time) || !str(body.title).trim()) throw new Error('tripId、day、time、title 必填');
   const row = db.prepare('SELECT * FROM checkins WHERE trip_id=? AND day=? AND time=? AND title=?')
     .get(trip.id, num(body.day), str(body.time), str(body.title).trim());
@@ -1788,6 +1868,7 @@ actions.uncheckin = async (body) => {
 
 actions.listcheckins = async (body) => {
   const trip = getTripOrThrow(body.tripId);
+  requireMember(trip, body.personName);
   const rows = db.prepare('SELECT * FROM checkins WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   return { checkins: rows.map(checkinOut) };
 };
