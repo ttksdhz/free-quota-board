@@ -329,6 +329,7 @@ details.fold .body { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 .member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
 .member-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; background: var(--input-bg); font-size: 13.5px; }
 .member-card.creator { border-color: var(--accent); }
+.member-card.filling { border-color: var(--accent); border-style: dashed; }
 .member-card h4 { margin: 0 0 4px; font-size: 14.5px; }
 .member-card .mrow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .member-card .mrow span:first-child { color: var(--muted); flex: none; }
