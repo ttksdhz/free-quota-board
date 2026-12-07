@@ -442,6 +442,8 @@ pre.code {
 .modal p { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
 .modal .btn-row { justify-content: flex-end; }
 .modal .field { margin-bottom: 10px; }
+.modal .remember { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); margin-bottom: 4px; cursor: pointer; }
+.modal .remember input { width: auto; accent-color: var(--accent); }
 .identity-bar { font-size: 13.5px; color: var(--muted); margin-top: 6px; }
 .identity-bar .linkbtn { margin-left: 4px; }
 .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
