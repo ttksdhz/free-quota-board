@@ -120,6 +120,8 @@ CREATE TABLE IF NOT EXISTS brief_submissions(id INTEGER PRIMARY KEY AUTOINCREMEN
   transport_out TEXT DEFAULT '', transport_back TEXT DEFAULT '', transport_local TEXT DEFAULT '', transport_pref TEXT DEFAULT '不限',
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(trip_id, person_name));
 
+CREATE TABLE IF NOT EXISTS brief_presence(trip_id INTEGER NOT NULL, person_name TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(trip_id, person_name));
+
 CREATE TABLE IF NOT EXISTS place_picks(id INTEGER PRIMARY KEY AUTOINCREMENT, trip_id INTEGER NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL,
   highlight TEXT DEFAULT '', basis TEXT DEFAULT '', source_platform TEXT DEFAULT '', source_url TEXT DEFAULT '',
   bucket TEXT NOT NULL DEFAULT 'pool', created_at TEXT NOT NULL);
@@ -140,6 +142,9 @@ CREATE TABLE IF NOT EXISTS weather_cache(id INTEGER PRIMARY KEY AUTOINCREMENT, c
 CREATE TABLE IF NOT EXISTS reminder_log(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, trip_id INTEGER, title TEXT NOT NULL, body TEXT NOT NULL, channel TEXT DEFAULT '', status TEXT NOT NULL, created_at TEXT NOT NULL);
 `);
 db.prepare('INSERT OR IGNORE INTO settings(id, created_at, updated_at) VALUES(1, ?, ?)').run(nowISO(), nowISO());
+
+// 1.1.7：trips 增加 creator_name（创建者名字）；已存在的库用 ALTER TABLE 补列（列已存在时忽略报错）
+try { db.exec(`ALTER TABLE trips ADD COLUMN creator_name TEXT DEFAULT ''`); } catch (e) { /* 列已存在 */ }
 
 function getSettings() {
   return db.prepare('SELECT * FROM settings WHERE id=1').get();
@@ -174,6 +179,7 @@ function tripOut(t) {
     transportLocal: t.transport_local, transportPref: t.transport_pref,
     plan: safeJson(t.plan_json, null), weather: safeJson(t.weather_json, null),
     chat: safeJson(t.chat_json, []), status: t.status, openedAt: t.opened_at,
+    creatorName: t.creator_name || '',
     createdAt: t.created_at, updatedAt: t.updated_at,
   };
 }
@@ -922,7 +928,7 @@ function insertTrip(fields) {
   const cols = ['room_code', 'origin', 'destination', 'start_date', 'end_date', 'days', 'travelers',
     'budget_cny', 'budget_detail_json', 'must_visit', 'interests', 'notes', 'pace',
     'transport_out', 'transport_back', 'transport_local', 'transport_pref',
-    'plan_json', 'weather_json', 'chat_json', 'status', 'opened_at', 'created_at', 'updated_at'];
+    'plan_json', 'weather_json', 'chat_json', 'status', 'opened_at', 'creator_name', 'created_at', 'updated_at'];
   const vals = [
     fields.room_code, fields.origin || '', fields.destination || '待定', fields.start_date || '',
     fields.end_date || '', fields.days || 0, fields.travelers || 0, fields.budget_cny || 0,
@@ -930,7 +936,7 @@ function insertTrip(fields) {
     fields.notes || '', fields.pace || '适中', fields.transport_out || '', fields.transport_back || '',
     fields.transport_local || '', fields.transport_pref || '不限',
     fields.plan_json || null, fields.weather_json || null, fields.chat_json || '[]',
-    fields.status || 'draft', fields.opened_at || null, now, now,
+    fields.status || 'draft', fields.opened_at || null, fields.creator_name || '', now, now,
   ];
   const res = db.prepare(`INSERT INTO trips(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...vals);
   return db.prepare('SELECT * FROM trips WHERE id=?').get(res.lastInsertRowid);
@@ -939,15 +945,15 @@ function insertTrip(fields) {
 const actions = {};
 
 // ---- 行程 / 房间 ----
-actions.createroom = async () => {
-  const t = insertTrip({ destination: '待定', room_code: allocRoomCode() });
+actions.createroom = async (body) => {
+  const t = insertTrip({ destination: '待定', room_code: allocRoomCode(), creator_name: str(body && body.personName).trim() });
   return { id: t.id, roomCode: t.room_code };
 };
 
 actions.createtrip = async (body) => {
   if (!str(body.destination).trim()) throw new Error('目的地必填');
   const f = deriveDays(tripFieldsFromBody(body));
-  const t = insertTrip({ ...f, room_code: allocRoomCode() });
+  const t = insertTrip({ ...f, room_code: allocRoomCode(), creator_name: str(body.personName).trim() });
   const picks = Array.isArray(body.picks) ? body.picks : [];
   for (const p of picks) {
     if (!p || !str(p.name).trim()) continue;
@@ -980,13 +986,18 @@ actions.updatetrip = async (body) => {
     const set = keys.map((k) => `${k}=?`).join(', ');
     db.prepare(`UPDATE trips SET ${set}, updated_at=? WHERE id=?`).run(...keys.map((k) => f[k]), nowISO(), trip.id);
   }
+  // 创建者名字只补一次（已有则不覆盖，避免他人改需求时改掉创建者）
+  if (str(body.personName).trim()) {
+    db.prepare(`UPDATE trips SET creator_name=? WHERE id=? AND (creator_name IS NULL OR creator_name='')`)
+      .run(str(body.personName).trim(), trip.id);
+  }
   const updated = db.prepare('SELECT * FROM trips WHERE id=?').get(trip.id);
   return { id: updated.id, roomCode: updated.room_code, trip: tripOut(updated) };
 };
 
 actions.deletetrip = async (body) => {
   const trip = getTripOrThrow(body.id);
-  for (const tbl of ['brief_submissions', 'place_picks', 'wishes', 'checkins']) {
+  for (const tbl of ['brief_submissions', 'brief_presence', 'place_picks', 'wishes', 'checkins']) {
     db.prepare(`DELETE FROM ${tbl} WHERE trip_id=?`).run(trip.id);
   }
   db.prepare('DELETE FROM trips WHERE id=?').run(trip.id);
@@ -1094,6 +1105,7 @@ actions.submitbrief = async (body) => {
       travelers=?, budget_cny=?, budget_detail_json=?, must_visit=?, interests=?, notes=?, pace=?,
       transport_out=?, transport_back=?, transport_local=?, transport_pref=?, updated_at=? WHERE id=?`)
       .run(...vals, now, existing.id);
+    db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
     return { id: existing.id, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(existing.id)) };
   }
   const res = db.prepare(`INSERT INTO brief_submissions(trip_id, person_name, origin, destination, start_date,
@@ -1101,13 +1113,14 @@ actions.submitbrief = async (body) => {
     transport_out, transport_back, transport_local, transport_pref, created_at, updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(trip.id, str(body.personName).trim(), ...vals, now, now);
+  db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
   return { id: res.lastInsertRowid, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(res.lastInsertRowid)) };
 };
 
 actions.listbriefsubmissions = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   const rows = db.prepare('SELECT * FROM brief_submissions WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
-  return { submissions: rows.map(briefOut) };
+  return { submissions: rows.map(briefOut), editing: livePresenceNames(trip.id) };
 };
 
 actions.deletebriefsubmission = async (body) => {
@@ -1115,6 +1128,35 @@ actions.deletebriefsubmission = async (body) => {
   if (!row) throw new Error('该条提交不存在');
   db.prepare('DELETE FROM brief_submissions WHERE id=?').run(row.id);
   return { deleted: true };
+};
+
+// ---- 成员“正在填写”状态（1.1.7 presence）----
+const PRESENCE_TTL_MS = 60000; // 60 秒无心跳视为不在填
+function livePresenceNames(tripId) {
+  const rows = db.prepare('SELECT person_name, updated_at FROM brief_presence WHERE trip_id=?').all(tripId);
+  const cutoff = Date.now() - PRESENCE_TTL_MS;
+  const live = [];
+  for (const r of rows) {
+    const t = Date.parse(r.updated_at);
+    if (Number.isFinite(t) && t >= cutoff) live.push(r.person_name);
+    else db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(tripId, r.person_name);
+  }
+  return live;
+}
+actions.markbriefediting = async (body) => {
+  const trip = getTripOrThrow(body.tripId);
+  const name = str(body.personName).trim();
+  if (!name) throw new Error('请填写名字');
+  db.prepare('INSERT OR REPLACE INTO brief_presence(trip_id, person_name, updated_at) VALUES(?,?,?)')
+    .run(trip.id, name, nowISO());
+  return { ok: true };
+};
+actions.clearbriefediting = async (body) => {
+  const trip = getTripOrThrow(body.tripId);
+  const name = str(body.personName).trim();
+  if (!name) return { ok: true };
+  db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, name);
+  return { ok: true };
 };
 
 // ---- 地点 ----
@@ -1781,6 +1823,8 @@ function placeholderHtml() {
 }
 
 function serveStatic(res, pathname) {
+  // 1.1.7：静态文件加 Cache-Control: no-cache，浏览器每次重新验证，
+  // 自更新换了 app.js/style.css 后刷新即拿到新内容，不再显示旧界面
   let rel;
   if (pathname === '/' || pathname === '/index.html') rel = 'index.html';
   else if (pathname.startsWith('/public/')) rel = pathname.slice('/public/'.length);
@@ -1797,14 +1841,14 @@ function serveStatic(res, pathname) {
   fs.readFile(file, (err, data) => {
     if (err) {
       if (rel === 'index.html') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         res.end(placeholderHtml());
         return;
       }
       sendJson(res, 404, { ok: false, error: '文件不存在' });
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
 }
