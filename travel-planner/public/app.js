@@ -822,45 +822,6 @@ function renderFormBuckets(root) {
   renderList($('#consider-list', box), consider, 'must');
 }
 
-/* ---------- 指针拖拽（手机 + 鼠标通用） ---------- */
-function bindPlaceCardDrag(el, data, onDrop) {
-  el.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, a')) return;
-    const startX = e.clientX, startY = e.clientY;
-    let dragging = false, ghost = null;
-    const move = (ev) => {
-      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 7) {
-        dragging = true;
-        el.classList.add('dragging');
-        ghost = el.cloneNode(true);
-        ghost.style.cssText = 'position:fixed;z-index:300;pointer-events:none;opacity:.9;width:' + el.offsetWidth + 'px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
-        document.body.appendChild(ghost);
-      }
-      if (dragging && ghost) {
-        ghost.style.left = (ev.clientX - 20) + 'px';
-        ghost.style.top = (ev.clientY - 20) + 'px';
-        const under = document.elementFromPoint(ev.clientX, ev.clientY);
-        const dz = under && under.closest ? under.closest('[data-dropzone]') : null;
-        $$('.dropzone').forEach((z) => z.classList.toggle('over', z === dz));
-      }
-    };
-    const up = (ev) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      $$('.dropzone').forEach((z) => z.classList.remove('over'));
-      if (!dragging) return;
-      el.classList.remove('dragging');
-      if (ghost) ghost.remove();
-      const under = document.elementFromPoint(ev.clientX, ev.clientY);
-      const dz = under && under.closest ? under.closest('[data-dropzone]') : null;
-      if (dz && dz.dataset.dropzone) onDrop(dz.dataset.dropzone);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-  });
-}
 function bindPlaceCardButtons(el, data, onDrop) {
   $$('[data-to]', el).forEach((b) => { b.onclick = () => onDrop(b.dataset.to); });
 }
@@ -1653,7 +1614,7 @@ function renderPlacesSection() {
   const slot = $('#places-slot');
   if (!slot || !state.trip) return;
   const bucketHtml = (key, label, hint) => `
-      <div class="dropzone" data-dropzone="${key}" data-bucket="${key}">
+      <div class="dropzone" data-bucket="${key}">
         <h4>${label} <span class="small" id="count-${key}"></span></h4>
         <div class="dz-hint-text">${hint}</div>
         <div id="bucket-${key}"></div>
@@ -1666,7 +1627,7 @@ function renderPlacesSection() {
       <h2>地点清单</h2>
       <button class="btn btn-primary btn-sm" id="btn-suggest">${suggestLabel}</button>
     </div>
-    <details class="fold"><summary>怎么用</summary><div class="body"><p>AI 按景点、美食、住宿、购物、体验五类推荐地点，先都在候选里；把铁定要去的拖到「必须去」，有点心动的放「选去」，生成行程时会优先安排。</p></div></details>
+    <details class="fold"><summary>怎么用</summary><div class="body"><p>AI 按景点、美食、住宿、购物、体验五类推荐地点，先都在候选里；铁定要去的点卡片上的「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
     <div id="suggest-slot"></div>
     <div class="bucket-top">
       ${bucketHtml('must', '必须去', '生成行程时一定会排进去')}
@@ -1700,7 +1661,7 @@ function renderPlacesSection() {
   };
 }
 const BUCKET_EMPTY = {
-  must: '把铁定要去的地点拖到这里',
+  must: '还没有，点候选地点卡片上的「必须去」加进来',
   consider: '有点心动、还没定的先放这里',
   pool: '还没有候选地点，点上面按钮让 AI 按分类推荐一批',
 };
@@ -1727,7 +1688,6 @@ function renderBuckets() {
     $$('.place-card', box).forEach((el) => {
       const p = state.picks.find((x) => x.id === Number(el.dataset.pickId));
       if (!p) return;
-      bindPlaceCardDrag(el, p, (bucket) => movePick(p, bucket));
       $$('[data-to]', el).forEach((b) => { b.onclick = () => movePick(p, b.dataset.to); });
       const del = $('[data-del]', el);
       if (del) del.onclick = async () => {
