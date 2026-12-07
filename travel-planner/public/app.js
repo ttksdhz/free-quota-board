@@ -156,11 +156,9 @@ const state = {
   checkins: [],
   settings: null,
   reminders: null,
-  justJoined: false,          // 加入房间落地，自动展开自己的需求表单
   briefEditing: false,
   wishEditingId: null,
   wishFormOpen: false,       // 同行者想法表单是否展开
-  _autoBriefFor: null,       // 详情页自动展开“调整需求”表单的行程 id（每行程一次）
   editPlan: false,
   generating: false,
   genStep: 0,
@@ -171,6 +169,7 @@ const state = {
   previewLoading: false,
   previewTimer: null,
   myName: localStorage.getItem('tp_my_name') || '',
+  rememberMe: localStorage.getItem('tp_remember_me') === '1', // “记住我”：勾过则下次打开不再弹框
 };
 const GEN_STEPS = [
   '① 读取需求与想法',
@@ -348,8 +347,7 @@ async function renderHome(app) {
   $('#btn-settings').onclick = () => go('/settings');
   const switchHomeBtn = $('#btn-switch-identity-home');
   if (switchHomeBtn) switchHomeBtn.onclick = () => {
-    state.myName = '';
-    localStorage.removeItem('tp_my_name');
+    // 不清名字：弹框预填当前名字，“记住我”反映当前状态；确认后按新选择保存/清除记住标记
     showIdentityModal(() => { renderHome($('#app')); }, '进入');
   };
   $('#btn-new-trip').onclick = () => {
@@ -451,7 +449,7 @@ function renderJoinPanel() {
         btn.disabled = false; btn.textContent = '加入房间';
         return;
       }
-      state.justJoined = true;
+      // 1.1.8：加入房间落地不再自动展开需求表单，先看房间已有内容；表单默认收起，点“填写我的需求”再展开
       go('/trip/' + trip.id);
     } catch (e) {
       hint.textContent = e.message || '查找失败，请稍后再试';
@@ -898,7 +896,7 @@ function briefCounts() {
   return { submitted, expected, ready, missing: expected > 0 ? Math.max(0, expected - submitted) : 0 };
 }
 
-/* ---------- 进房间先问“你是谁” ---------- */
+/* ---------- 每次进应用先问“你是谁”（1.1.8：带“记住我”） ---------- */
 function showIdentityModal(onDone, buttonText) {
   const root = $('#modal-root');
   root.innerHTML = `
@@ -906,7 +904,8 @@ function showIdentityModal(onDone, buttonText) {
       <div class="modal">
         <h3>你是谁？</h3>
         <p>用来区分大家的需求。</p>
-        <div class="field"><input id="identity-name" placeholder="名字或昵称" maxlength="20" autocomplete="off"></div>
+        <div class="field"><input id="identity-name" placeholder="名字或昵称" maxlength="20" autocomplete="off" value="${esc(state.myName)}"></div>
+        <label class="remember"><input type="checkbox" id="identity-remember" ${state.rememberMe ? 'checked' : ''}> 记住我</label>
         <div class="hint err hidden" id="identity-error">先写上你的名字或昵称</div>
         <div class="btn-row">
           <button class="btn btn-primary" id="identity-confirm">${esc(buttonText || '进入房间')}</button>
@@ -914,12 +913,20 @@ function showIdentityModal(onDone, buttonText) {
       </div>
     </div>`;
   const input = $('#identity-name');
+  const rememberBox = $('#identity-remember');
   const errEl = $('#identity-error');
   const confirm = () => {
     const name = input.value.trim();
     if (!name) { errEl.classList.remove('hidden'); input.focus(); return; }
     state.myName = name;
     localStorage.setItem('tp_my_name', name);
+    if (rememberBox.checked) {
+      state.rememberMe = true;
+      localStorage.setItem('tp_remember_me', '1');
+    } else {
+      state.rememberMe = false;
+      localStorage.removeItem('tp_remember_me');
+    }
     root.innerHTML = '';
     if (onDone) onDone();
   };
@@ -1006,8 +1013,7 @@ async function renderDetail(app, id) {
   $('#btn-back').onclick = () => go('');
   const switchIdBtn = $('#btn-switch-identity');
   if (switchIdBtn) switchIdBtn.onclick = () => {
-    state.myName = '';
-    localStorage.removeItem('tp_my_name');
+    // 不清名字：弹框预填当前名字，“记住我”反映当前状态；确认后按新选择保存/清除记住标记
     showIdentityModal(() => { renderDetail(app, state.trip.id); });
   };
   $('#btn-generate').onclick = () => onGenerate(false);
@@ -1052,22 +1058,14 @@ async function renderDetail(app, id) {
 
   renderRoomShare();
   renderWeatherSlot();
-  // 加入房间落地：自动展开自己的需求表单（预填创建者需求）
-  if (state.justJoined) {
-    state.justJoined = false;
-    state.briefFormOpen = true;
-  }
+  // 1.1.8：进房间先看已有内容（目的地/日期/人数、成员汇总、地点清单），需求表单默认收起；
+  // “我的需求”表单点成员汇总里的“填写我的需求”展开，“调整需求”表单点上方按钮展开，不再自动展开挡在前面
   renderBriefSection();
   renderPlacesSection();
   renderWishesSection();
   if (hasPlan) renderPlanSection();
   if (hasPlan) mountFab();
   updateGenButton();
-  // 目的地仍为占位“待定”时，进入详情页即自动展开“调整需求”表单（与空间版一致，每行程只自动展开一次）
-  if ((!t.destination || t.destination === '待定') && state._autoBriefFor !== t.id) {
-    state._autoBriefFor = t.id;
-    openBriefForm();
-  }
   if (state.briefFormOpen) {
     const bs = $('#brief-slot');
     if (bs) bs.scrollIntoView({ behavior: 'smooth' });
@@ -1295,7 +1293,7 @@ function renderBriefSection() {
         <h2>成员汇总 · 需求收集</h2>
         <div class="sub">${esc(sub)}</div>
       </div>
-      <button class="btn btn-sm" id="brief-toggle">${state.briefFormOpen ? '收起' : (myBrief ? '改我的需求' : '＋ 填我的需求')}</button>
+      <button class="btn btn-sm" id="brief-toggle">${state.briefFormOpen ? '收起' : (myBrief ? '改我的需求' : '＋ 填写我的需求')}</button>
     </div>
     <details class="fold"><summary>说明</summary><div class="body"><p>房间里每个人各自填一份和创建者相同的需求表单，互不覆盖；应到人数就是需求里填的「人数」。</p></div></details>
     ${counts.expected === 0 ? '<div class="slot dashed">创建者还没在需求里填人数，填好后这里会按人数显示还差几人提交。</div>' : `<p style="margin:8px 0 0; font-weight:600;">${esc(statusLine)}</p>`}
@@ -1315,7 +1313,7 @@ function renderBriefSection() {
 
   $('#brief-toggle').onclick = () => {
     state.briefFormOpen = !state.briefFormOpen;
-    if (state.briefFormOpen) openMyBriefForm(false);
+    if (state.briefFormOpen) { openMyBriefForm(false); const t = $('#brief-toggle'); if (t) t.textContent = '收起'; }
     else { clearPresence(); state.briefEditing = false; $('#my-brief-form').innerHTML = ''; renderBriefSection(); }
   };
   $$('[data-del-brief]', slot).forEach((b) => {
@@ -2451,10 +2449,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     localStorage.setItem('tp_palette', palette);
     applyPalette(palette);
   } catch (e) { /* 未登录/后端未起时先渲染，页面内会再提示 */ }
-  // 1.1.7：刚开应用先问“你是谁”；没身份时弹框，确认后再渲染首页
-  if (!state.myName) {
-    showIdentityModal(() => render(), '进入');
+  // 1.1.8：每次打开应用都先问“你是谁”；勾过“记住我”才直接进首页（弹框预填上次名字）
+  if (state.rememberMe && state.myName) {
+    render();
     return;
   }
-  render();
+  showIdentityModal(() => render(), '进入');
 });
