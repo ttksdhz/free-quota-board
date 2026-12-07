@@ -238,16 +238,14 @@ details.fold .body { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 /* ---- 推荐地点候选卡 ---- */
 .place-card {
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--input-bg);
-  padding: 10px 12px; margin: 8px 0; cursor: grab; touch-action: none; user-select: none;
+  padding: 10px 12px; margin: 8px 0;
 }
-.place-card.dragging { opacity: .55; box-shadow: var(--shadow); cursor: grabbing; }
 .place-card .pname { font-weight: 700; font-size: 14.5px; }
 .place-card .phl { font-size: 13.5px; color: var(--ink); margin-top: 2px; }
 .place-card .pbasis { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .place-card .pfoot { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
 .cat-tag { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--muted); }
 .dropzone { border: 1.5px dashed var(--line); border-radius: var(--radius-sm); padding: 10px; min-height: 64px; margin: 8px 0; transition: border-color .15s, background .15s; }
-.dropzone.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
 .dropzone h4 { margin: 0 0 4px; font-size: 13.5px; }
 .dropzone .dz-hint { font-size: 12.5px; color: var(--muted); }
 
