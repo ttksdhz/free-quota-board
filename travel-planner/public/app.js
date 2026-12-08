@@ -1862,9 +1862,21 @@ async function initDayMap(day, di) {
     <ol class="map-list">${stops.map((s, i) => `<li><b>${i + 1}</b> ${esc(s.shortName || s.title || '')}</li>`).join('')}</ol>`;
   try {
     const map = L.map(mapId, { scrollWheelZoom: false, attributionControl: true });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap',
-    }).addTo(map);
+    // 底图用高德瓦片（国内快、稳）；高德若加载失败再回退 OSM。
+    // OSM 瓦片在国内常打不开，只剩路线线条、底图一片空白，就是之前“只有路线、地图没加载出来”的样子。
+    const amapTiles = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}', {
+      maxZoom: 19, subdomains: ['1', '2', '3', '4'], attribution: '&copy; 高德地图',
+    });
+    amapTiles.addTo(map);
+    amapTiles.on('tileerror', () => {
+      if (!map._amapFallback) {
+        map._amapFallback = true;
+        map.removeLayer(amapTiles);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19, attribution: '&copy; OpenStreetMap',
+        }).addTo(map);
+      }
+    });
     const latlngs = [];
     stops.forEach((s, i) => {
       const icon = L.divIcon({
