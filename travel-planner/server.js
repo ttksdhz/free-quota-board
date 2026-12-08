@@ -984,6 +984,7 @@ actions.createtrip = async (body) => {
       .run(t.id, str(p.name), str(p.category) || '景点', str(p.highlight), str(p.basis),
         str(p.sourcePlatform), str(p.sourceUrl), str(p.bucket) || 'pool', nowISO());
   }
+  syncMustVisitPicks(t.id);
   return { id: t.id, roomCode: t.room_code };
 };
 
@@ -1025,6 +1026,7 @@ actions.updatetrip = async (body) => {
     db.prepare(`UPDATE trips SET creator_name=? WHERE id=? AND (creator_name IS NULL OR creator_name='')`)
       .run(str(body.personName).trim(), trip.id);
   }
+  syncMustVisitPicks(trip.id);
   const updated = db.prepare('SELECT * FROM trips WHERE id=?').get(trip.id);
   return { id: updated.id, roomCode: updated.room_code, trip: tripOut(updated) };
 };
@@ -1156,6 +1158,7 @@ actions.submitbrief = async (body) => {
     db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
     addMember(trip.id, str(body.personName).trim());
     const updated = db.prepare('SELECT * FROM trips WHERE id=?').get(trip.id);
+    syncMustVisitPicks(trip.id);
     return { id: updated.id, submission: null, trip: tripOut(updated) };
   }
   const existing = db.prepare('SELECT id FROM brief_submissions WHERE trip_id=? AND person_name=?')
@@ -1173,6 +1176,7 @@ actions.submitbrief = async (body) => {
       .run(...vals, now, existing.id);
     db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
     addMember(trip.id, str(body.personName).trim());
+    syncMustVisitPicks(trip.id);
     return { id: existing.id, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(existing.id)) };
   }
   const res = db.prepare(`INSERT INTO brief_submissions(trip_id, person_name, origin, destination, start_date,
@@ -1182,6 +1186,7 @@ actions.submitbrief = async (body) => {
     .run(trip.id, str(body.personName).trim(), ...vals, now, now);
   db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
   addMember(trip.id, str(body.personName).trim());
+  syncMustVisitPicks(trip.id);
   return { id: res.lastInsertRowid, submission: briefOut(db.prepare('SELECT * FROM brief_submissions WHERE id=?').get(res.lastInsertRowid)) };
 };
 
@@ -1295,11 +1300,36 @@ async function runPlaceSearch(destination, opts = {}) {
   return places.slice(0, 18);
 }
 
+// 需求表单里填的“必去 / 途径点”（创建者 + 各成员提交）同步进地点清单的“必须去”桶：
+// 只补没有的，不删不改——清单里移走/删掉的卡片由用户自己管，表单里删了名字也不会自动清卡片。
+function syncMustVisitPicks(tripId) {
+  const trip = getTripOrThrow(tripId);
+  const names = [];
+  const addNames = (text) => {
+    for (const n of str(text).split(/[,，、；;\n]+/)) {
+      const name = n.trim();
+      if (name && !names.includes(name)) names.push(name);
+    }
+  };
+  addNames(trip.must_visit);
+  for (const b of db.prepare('SELECT must_visit FROM brief_submissions WHERE trip_id=?').all(tripId)) addNames(b.must_visit);
+  let added = 0;
+  for (const name of names) {
+    const exists = db.prepare('SELECT 1 FROM place_picks WHERE trip_id=? AND name=?').get(tripId, name);
+    if (exists) continue;
+    db.prepare('INSERT INTO place_picks(trip_id, name, category, highlight, basis, source_platform, source_url, bucket, created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(tripId, name, '景点', '', '填在需求表单里的必去地点', '', '', 'must', nowISO());
+    added++;
+  }
+  return added;
+}
+
 actions.suggestplaces = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   requireMember(trip, body.personName);
   const replace = !!body.replace;
-  // 先搜再删：搜索失败时旧候选池原样保留，不丢数据
+  // 先把表单里填的必去地点同步进“必须去”桶（再搜 AI 推荐时这些名字会被排除，不会重复进候选池）
+  const mustAdded = syncMustVisitPicks(trip.id);
   const places = await runPlaceSearch(trip.destination, {
     origin: trip.origin, days: trip.days, travelers: trip.travelers,
     interests: trip.interests, mustVisit: trip.must_visit, pace: trip.pace,
@@ -1318,7 +1348,7 @@ actions.suggestplaces = async (body) => {
       .run(trip.id, p.name, p.category, p.highlight, p.basis, p.sourcePlatform, p.sourceUrl, 'pool', nowISO());
     added++;
   }
-  return { places, added, replaced };
+  return { places, added, replaced, mustAdded };
 };
 
 actions.listplacepicks = async (body) => {
