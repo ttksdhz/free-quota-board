@@ -1791,25 +1791,16 @@ function renderPlacesSection() {
         <div class="dz-hint-text">${hint}</div>
         <div id="bucket-${key}"></div>
       </div>`;
-  const suggestLabel = state.picks.length ? '再推荐一批' : 'AI 按分类推荐地点';
-  const hasPool = state.picks.some((p) => p.bucket === 'pool');
   slot.innerHTML = `
   <div class="card">
     <div class="rail"><i></i><i></i><i></i></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <h2>地点清单</h2>
-      <span style="display:flex; gap:6px; flex-wrap:wrap;">
-        ${hasPool ? '<button class="btn btn-sm" id="btn-refresh-places">换一批</button>' : ''}
-        <button class="btn btn-primary btn-sm" id="btn-suggest">${suggestLabel}</button>
-      </span>
-    </div>
-    <details class="fold"><summary>怎么用</summary><div class="body"><p>AI 按景点、美食、住宿、购物、体验五类推荐地点，先都在候选里；铁定要去的点卡片上的「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
-    <div id="suggest-slot"></div>
+    <h2>地点清单</h2>
+    <details class="fold"><summary>怎么用</summary><div class="body"><p>在需求表单里点「AI 按分类推荐地点」，推荐的先都在候选里；铁定要去的点卡片上的「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
     <div class="bucket-top">
       ${bucketHtml('must', '必须去', '生成行程时一定会排进去')}
       ${bucketHtml('consider', '选去', '优先安排，排不下会说明取舍')}
     </div>
-    ${bucketHtml('pool', '候选地点', 'AI 按分类推荐的先都在这里，慢慢挑')}
+    ${bucketHtml('pool', '候选地点', '需求表单里推荐的先都在这里，慢慢挑')}
     <div class="add-place-row">
       <input id="add-name" placeholder="比如：夫子庙" aria-label="自己加一个地点">
       <select id="add-cat" aria-label="分类">${PLACE_CATS.map((c) => `<option>${c}</option>`).join('')}</select>
@@ -1819,9 +1810,6 @@ function renderPlacesSection() {
     <div class="hint err hidden" id="add-place-error">先写下地点名字</div>
   </div>`;
   renderBuckets();
-  $('#btn-suggest').onclick = onSuggestPlaces;
-  const rfBtn = $('#btn-refresh-places');
-  if (rfBtn) rfBtn.onclick = onRefreshPlaces;
   $('#btn-add-place').onclick = async () => {
     const name = $('#add-name').value.trim();
     const errEl = $('#add-place-error');
@@ -1841,7 +1829,7 @@ function renderPlacesSection() {
 const BUCKET_EMPTY = {
   must: '还没有，在需求表单里填必去地点，或点候选地点卡片上的「必须去」加进来',
   consider: '有点心动、还没定的先放这里',
-  pool: '还没有候选地点，点上面按钮让 AI 按分类推荐一批',
+  pool: '还没有候选地点，在需求表单里点「AI 按分类推荐地点」',
 };
 function pickCardHtml(p, key) {
   return `
@@ -1907,51 +1895,6 @@ async function refreshPicksOnly() {
     renderBuckets();
   } catch (e) { toast(e.message); }
 }
-async function onSuggestPlaces() {
-  const slot = $('#suggest-slot');
-  const btn = $('#btn-suggest');
-  btn.disabled = true; btn.textContent = '搜索中…';
-  if (slot) slot.innerHTML = '<div class="sub">正在按分类直接搜索目的地并行取证…</div>';
-  try {
-    const data = await api('suggestplaces', { tripId: state.trip.id, personName: state.myName });
-    const added = data.added || data.count || 0;
-    const mustAdded = data.mustAdded || 0;
-    const parts = [];
-    if (added) parts.push('候选池 ' + added + ' 个');
-    if (mustAdded) parts.push('必去 ' + mustAdded + ' 个');
-    toast(parts.length ? '已加入' + parts.join('，') : '没有找到新地点');
-    await refreshPicksOnly();
-    renderPlacesSection();
-  } catch (e) {
-    if (slot) slot.innerHTML = '<div class="hint err">' + esc(e.message || '推荐失败') + '</div>';
-  } finally {
-    const b2 = $('#btn-suggest');
-    if (b2) { b2.disabled = false; b2.textContent = state.picks.length ? '再推荐一批' : 'AI 按分类推荐地点'; }
-  }
-}
-async function onRefreshPlaces() {
-  const slot = $('#suggest-slot');
-  const btn = $('#btn-refresh-places');
-  if (btn) { btn.disabled = true; btn.textContent = '换一批…'; }
-  if (slot) slot.innerHTML = '<div class="sub">正在换一批新的候选地点…</div>';
-  try {
-    const data = await api('suggestplaces', { tripId: state.trip.id, personName: state.myName, replace: true });
-    const added = data.added || data.count || 0;
-    const mustAdded = data.mustAdded || 0;
-    const parts = [];
-    if (added) parts.push('候选池 ' + added + ' 个');
-    if (mustAdded) parts.push('必去 ' + mustAdded + ' 个');
-    toast(parts.length ? '已换一批：' + parts.join('，') : '没有找到新地点');
-    await refreshPicksOnly();
-    renderPlacesSection();
-  } catch (e) {
-    if (slot) slot.innerHTML = '<div class="hint err">' + esc(e.message || '换一批失败') + '</div>';
-  } finally {
-    const b2 = $('#btn-refresh-places');
-    if (b2) { b2.disabled = false; b2.textContent = '换一批'; }
-  }
-}
-
 /* ---------- 规划师悬浮图标 ---------- */
 const QUICK_SUGGESTIONS = [
   '第二天轻松一点',
