@@ -1067,6 +1067,7 @@ async function renderDetail(app, id) {
   <div class="btn-row">
     <button class="btn btn-primary" id="btn-generate" ${state.generating ? 'disabled' : ''}>${state.generating ? '生成中…' : (hasPlan ? '重新生成行程' : '生成行程')}</button>
     <button class="btn" id="btn-edit-brief">调整需求</button>
+    <button class="btn" id="btn-sync-progress">同步进度</button>
     ${hasPlan ? `<button class="btn" id="btn-edit-plan">${state.editPlan ? '取消编辑' : '编辑行程'}</button>
     ${state.editPlan ? '<button class="btn btn-primary" id="btn-save-plan">保存修改</button>' : ''}` : ''}
   </div>
@@ -1104,6 +1105,18 @@ async function renderDetail(app, id) {
     showIdentityModal(() => { renderDetail(app, state.trip.id); });
   };
   $('#btn-generate').onclick = () => onGenerate(false);
+  // 同步进度：成员提交后还停留在旧界面时，手动拉取创建者的最新进度
+  const syncBtn = $('#btn-sync-progress');
+  if (syncBtn) syncBtn.onclick = async () => {
+    syncBtn.disabled = true; syncBtn.textContent = '同步中…';
+    try { await reloadDetail(); toast('已同步'); }
+    catch (e) { toast(e.message || '同步失败'); }
+    finally {
+      // 成功时 reloadDetail 已重渲染出新按钮（本来就是可用的），失败时恢复旧按钮
+      const b = $('#btn-sync-progress');
+      if (b) { b.disabled = false; b.textContent = '同步进度'; }
+    }
+  };
   const genHint = $('#gen-hint');
   if (genHint) {
     const skip = $('#gen-skip');
