@@ -1,3 +1,1 @@
-{
-  "version": "1.1.18"
-}
+{"files":["server.js","proxy.js","updater.js","version.json","public/index.html","public/app.js","public/style.css","public/vendor/leaflet.js","public/vendor/leaflet.css"],"version":"1.1.19"}
