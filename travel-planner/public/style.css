@@ -195,7 +195,8 @@ textarea { resize: vertical; min-height: 64px; }
   letter-spacing: .35em; text-indent: .35em; padding: 10px 14px; cursor: pointer;
   color: var(--ink); user-select: none; min-height: 52px;
 }
-.room-pill.big { font-size: 30px; }
+/* 详情页标题行里的紧凑房间号：小药丸，点按复制 */
+.room-chip { font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border: 1.5px dashed var(--line); border-radius: 999px; background: var(--well); color: var(--ink); cursor: pointer; }
 .room-code-input {
   font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 700;
   letter-spacing: .3em; text-align: center; text-transform: uppercase;
