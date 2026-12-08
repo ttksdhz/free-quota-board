@@ -1050,7 +1050,10 @@ async function renderDetail(app, id) {
   <div class="tri-stripe" aria-hidden="true"></div>
 
   <div class="detail-head">
-    <div class="detail-title-row"><span class="route">${esc(t.origin || '')}${t.origin ? ' → ' : ''}${esc(t.destination)}</span>${tripStatusBadge(t)}</div>
+    <div class="detail-title-row"><span class="route">${esc(t.origin || '')}${t.origin ? ' → ' : ''}${esc(t.destination)}</span>${tripStatusBadge(t)}<button type="button" class="room-chip" id="share-room-pill" title="点按复制房间号">房间号 ${esc(t.roomCode)}</button><button type="button" class="btn btn-sm" id="share-copy-invite">邀请文案</button><button type="button" class="btn btn-sm" id="share-qr-toggle">二维码</button></div>
+    <div class="qr-wrap hidden" id="share-qr">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${enc(t.roomCode)}" alt="房间号二维码" id="share-qr-img">
+    </div>
     <div class="meta">${esc(tripSummaryLine(t) || '需求待填')}</div>
     ${t.mustVisit ? `<div class="meta">必去：${esc(t.mustVisit)}</div>` : ''}
     ${t.interests ? `<div class="meta">偏好：${esc(t.interests)}</div>` : ''}
@@ -1069,13 +1072,11 @@ async function renderDetail(app, id) {
   <div id="brief-form-slot"></div>
 
   ${hasPlan ? `
-    <div id="room-share-slot"></div>
     <div id="weather-slot"></div>
     <div id="brief-slot"></div>
     <div id="plan-slot"></div>
     <div id="places-slot"></div>
   ` : `
-    <div id="room-share-slot"></div>
     <div id="weather-slot"></div>
     <div id="brief-slot"></div>
     <div id="places-slot"></div>
@@ -1138,7 +1139,7 @@ async function renderDetail(app, id) {
   const savePlanBtn = $('#btn-save-plan');
   if (savePlanBtn) savePlanBtn.onclick = saveEditedPlan;
 
-  renderRoomShare();
+  bindRoomShare();
   renderWeatherSlot();
   renderBriefSection();
   // 1.1.9：恢复 1.1.7 的进房间自动展开——刚加入房间自动展开“我的需求”表单；
@@ -1242,44 +1243,28 @@ async function onGenerate(force) {
   }
 }
 
-/* ---------- 房间分享卡 ---------- */
-function renderRoomShare() {
-  const slot = $('#room-share-slot');
-  if (!slot || !state.trip) return;
+/* ---------- 房间分享（紧凑版：房间号贴在标题行待生成边上） ---------- */
+function bindRoomShare() {
   const t = state.trip;
+  if (!t) return;
   const dest = t.destination && t.destination !== '待定' ? t.destination : '目的地待定';
   const invite = '我正在规划去' + dest + '的旅行，一起来搭把手！打开「旅行规划」，在首页输入房间号 ' + t.roomCode + ' 就能加入，一起填需求、一起挑地方。';
-  slot.innerHTML = `
-  <div class="card">
-    <div class="rail"><i></i><i></i><i></i></div>
-    <h2>规划房间号 · 邀请同行人</h2>
-    <p class="sub">同行的人在首页输入这个房间号，就能进同一个房间一起规划。</p>
-    <div class="room-pill-row">
-      <div class="room-pill big" id="share-room-pill" role="button" tabindex="0" title="点按复制">${esc(t.roomCode)}</div>
-      <button class="btn btn-primary" id="share-copy-room">复制房间号</button>
-    </div>
-    <div class="btn-row">
-      <button class="btn" id="share-copy-invite">复制邀请文案</button>
-      <button class="btn" id="share-qr-toggle">二维码</button>
-    </div>
-    <div class="qr-wrap hidden" id="share-qr">
-      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${enc(t.roomCode)}" alt="房间号二维码" id="share-qr-img">
-      <div class="hint">扫码只含房间号本身，在首页输入即可加入。</div>
-    </div>
-  </div>`;
-  const doCopy = async (btn) => {
+  const chip = $('#share-room-pill');
+  const doCopy = async () => {
     const ok = await copyText(t.roomCode, '房间号已复制');
-    if (ok && btn) { const old = btn.textContent; btn.textContent = '已复制 ✓'; setTimeout(() => { btn.textContent = old; }, 1800); }
+    if (ok && chip) { const old = chip.textContent; chip.textContent = '已复制 ✓'; setTimeout(() => { chip.textContent = old; }, 1800); }
   };
-  $('#share-room-pill').onclick = () => doCopy($('#share-copy-room'));
-  $('#share-copy-room').onclick = (e) => doCopy(e.currentTarget);
-  $('#share-copy-invite').onclick = () => copyText(invite, '邀请文案已复制');
+  if (chip) chip.onclick = doCopy;
+  const inviteBtn = $('#share-copy-invite');
+  if (inviteBtn) inviteBtn.onclick = () => copyText(invite, '邀请文案已复制');
   const qrImg = $('#share-qr-img');
-  qrImg.onerror = () => { const w = $('#share-qr'); if (w) w.classList.add('hidden'); const b = $('#share-qr-toggle'); if (b) b.classList.add('hidden'); };
-  $('#share-qr-toggle').onclick = () => {
+  if (qrImg) qrImg.onerror = () => { const w = $('#share-qr'); if (w) w.classList.add('hidden'); const b = $('#share-qr-toggle'); if (b) b.classList.add('hidden'); };
+  const qrBtn = $('#share-qr-toggle');
+  if (qrBtn) qrBtn.onclick = () => {
     const w = $('#share-qr');
+    if (!w) return;
     w.classList.toggle('hidden');
-    $('#share-qr-toggle').textContent = w.classList.contains('hidden') ? '二维码' : '收起二维码';
+    qrBtn.textContent = w.classList.contains('hidden') ? '二维码' : '收起二维码';
   };
 }
 
