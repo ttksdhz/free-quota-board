@@ -597,7 +597,6 @@ function mountTripForm(root, trip, opts) {
       <h4>AI 推荐地点</h4>
       <div class="btn-row" style="justify-content:flex-start;">
         <button type="button" class="btn" id="form-suggest">AI 按分类推荐地点</button>
-        <button type="button" class="btn hidden" id="form-refresh-places">换一批</button>
       </div>
       <div id="form-pool-slot"></div>
     </div>
@@ -727,10 +726,8 @@ function mountTripForm(root, trip, opts) {
   function renderFormRecommend() {
     const slot = $('#form-pool-slot', root);
     const sugBtn = $f('form-suggest');
-    const refBtn = $f('form-refresh-places');
     if (!slot) return;
-    if (sugBtn) sugBtn.textContent = formPool.length ? '再推荐一批' : 'AI 按分类推荐地点';
-    if (refBtn) refBtn.classList.toggle('hidden', !formPool.length);
+    if (sugBtn) sugBtn.textContent = formPool.length ? '换一批' : 'AI 按分类推荐地点';
     if (!formPool.length) { slot.innerHTML = '<div class="dz-hint">先填目的地，点上面按钮推荐一批，挑想去的点「必须去」或「选去」。</div>'; return; }
     const groups = [];
     for (const c of PLACE_CATS) {
@@ -805,8 +802,8 @@ function mountTripForm(root, trip, opts) {
     finally { if (btn) btn.disabled = false; }
     renderFormRecommend();
   }
-  $f('form-suggest').onclick = () => onFormSuggest(false);
-  $f('form-refresh-places').onclick = () => onFormSuggest(true);
+  // 只有一个推荐按钮：第一次点是推荐一批，之后点就是换一批（已挑进必须去/选去的不会动）
+  $f('form-suggest').onclick = () => onFormSuggest(formPool.length > 0);
   renderFormRecommend();
 
   // 编辑已有行程时，把已存地点清单也放进表单分桶；候选池同时进表单的推荐区
