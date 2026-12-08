@@ -456,7 +456,7 @@ function renderNewFormSlot() {
         <summary>填写说明</summary>
         <div class="body">
           <p>1. 先填目的地、日期、人数和预算，AI 会按你的上限排钱；勾了「我还没想好」的项不单独设限。</p>
-          <p>2. 保存后进房间，在地点清单里点「AI 按分类推荐地点」，挑想去的地方。</p>
+          <p>2. 填完目的地，点保存按钮上面「AI 按分类推荐地点」挑地方；保存后在地点清单里也能继续挑。</p>
           <p>3. 建房间后把 6 位房间号发给同行人，每人各自填一份需求，人齐了再统一生成规划。</p>
           <p>4. 生成后可以在行程里点「我到了」打卡，也可以在右下角找规划师调整行程。</p>
         </div>
@@ -593,6 +593,15 @@ function mountTripForm(root, trip, opts) {
       </div>
     </div>
 
+    <div id="form-recommend">
+      <h4>AI 推荐地点</h4>
+      <div class="btn-row" style="justify-content:flex-start;">
+        <button type="button" class="btn" id="form-suggest">AI 按分类推荐地点</button>
+        <button type="button" class="btn hidden" id="form-refresh-places">换一批</button>
+      </div>
+      <div id="form-pool-slot"></div>
+    </div>
+
     <div class="hint err hidden" id="form-error"></div>
     <div class="btn-row">
       <button type="submit" class="btn btn-primary" id="form-submit">保存并开始规划</button>
@@ -709,12 +718,107 @@ function mountTripForm(root, trip, opts) {
     }
   });
 
-  // 编辑已有行程时，把已存地点清单也放进表单分桶
-  if (isEdit && trip.id) {
-    api('listplacepicks', { tripId: trip.id, personName: state.myName }).then((data) => {
+  // 表单里的 AI 推荐（1.1.13）：跟详情页是同一个地点清单——有行程号的直接读写服务端，
+  // 还没建房间的新建表单先放内存里，随表单保存时一起进清单。入口在保存按钮上面。
+  // 行程号只认挂载的 trip 或调用方显式传的 opts.tripId，绝不用 state.trip 兜底——
+  // 首页新建表单挂载时 trip 为 null，state.trip 还指着之前看过的房间，兜底会串到别人的清单。
+  const tripId = (trip && trip.id) || (opts && opts.tripId) || null;
+  let formPool = [];
+  function renderFormRecommend() {
+    const slot = $('#form-pool-slot', root);
+    const sugBtn = $f('form-suggest');
+    const refBtn = $f('form-refresh-places');
+    if (!slot) return;
+    if (sugBtn) sugBtn.textContent = formPool.length ? '再推荐一批' : 'AI 按分类推荐地点';
+    if (refBtn) refBtn.classList.toggle('hidden', !formPool.length);
+    if (!formPool.length) { slot.innerHTML = '<div class="dz-hint">先填目的地，点上面按钮推荐一批，挑想去的点「必须去」或「选去」。</div>'; return; }
+    const groups = [];
+    for (const c of PLACE_CATS) {
+      const items = formPool.filter((p) => p.category === c);
+      if (items.length) groups.push([c, items]);
+    }
+    const others = formPool.filter((p) => !PLACE_CATS.includes(p.category));
+    if (others.length) groups.push(['其他', others]);
+    slot.innerHTML = groups.map(([c, items]) => `
+      <div class="pool-cat"><h5>${esc(c)}（${items.length}）</h5>
+      ${items.map((p) => `
+      <div class="place-card" data-name="${esc(p.name)}">
+        <div class="pname">${esc(p.name)} <span class="cat-tag">${esc(p.category)}</span></div>
+        ${p.highlight ? `<div class="phl">${esc(p.highlight)}</div>` : ''}
+        ${p.basis ? `<div class="pbasis">${esc(p.basis)}</div>` : ''}
+        <div class="pfoot">
+          ${p.sourcePlatform ? `<span class="stamp">${esc(p.sourcePlatform)}</span>` : ''}
+          ${p.sourceUrl ? `<a class="mini-link" href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">来源页</a>` : ''}
+          <button type="button" class="btn btn-sm" data-to="must">必须去</button>
+          <button type="button" class="btn btn-sm" data-to="consider">选去</button>
+        </div>
+      </div>`).join('')}
+      </div>`).join('');
+    $$('.place-card', slot).forEach((card) => {
+      const p = formPool.find((x) => x.name === card.dataset.name);
+      if (!p) return;
+      $$('[data-to]', card).forEach((b) => {
+        b.onclick = async () => {
+          moveFormPick(p, b.dataset.to, root);
+          formPool = formPool.filter((x) => x.name !== p.name);
+          renderFormRecommend();
+          // 有行程号的立刻同步到服务端（跟详情页点卡片一样），换一批也不会把它清掉
+          if (p.id) {
+            try { await api('setplacebucket', { id: p.id, bucket: b.dataset.to, personName: state.myName }); await refreshPicksOnly(); }
+            catch (e) {}
+          }
+        };
+      });
+    });
+  }
+  async function onFormSuggest(replace) {
+    const dest = $f('f-destination').value.trim();
+    if (!dest) { toast('先填目的地'); $f('f-destination').focus(); return; }
+    const btn = $f('form-suggest');
+    if (btn) { btn.disabled = true; btn.textContent = '推荐中…'; }
+    try {
+      if (tripId) {
+        const data = await api('suggestplaces', {
+          tripId, personName: state.myName, destination: dest,
+          origin: $f('f-origin').value.trim(), mustVisit: $f('f-must').value,
+          interests: $f('f-interests').value.trim(), pace: segVal('f-pace', 'pace') || '适中',
+          replace: !!replace,
+        });
+        const d = await api('listplacepicks', { tripId, personName: state.myName });
+        formPool = (d.picks || d.places || d.list || []).map(normPick).filter((p) => p.bucket === 'pool');
+        const parts = [];
+        if (data.added) parts.push('候选池 ' + data.added + ' 个');
+        if (data.mustAdded) parts.push('必去 ' + data.mustAdded + ' 个');
+        toast(parts.length ? (replace ? '已换一批：' : '已加入') + parts.join('，') : '没有找到新地点');
+        await refreshPicksOnly();
+      } else {
+        const exclude = [...formPool.map((p) => p.name), ...state.formPicks.map((p) => p.name)];
+        const data = await api('searchplaces', {
+          destination: dest, origin: $f('f-origin').value.trim(), mustVisit: $f('f-must').value,
+          interests: $f('f-interests').value.trim(), pace: segVal('f-pace', 'pace') || '适中', exclude,
+        });
+        const places = (data.places || []).map(normPick);
+        formPool = replace ? places : [...formPool, ...places.filter((p) => !formPool.some((x) => x.name === p.name))];
+        toast(places.length ? (replace ? '已换一批，共 ' + places.length + ' 个' : '已推荐 ' + places.length + ' 个') : '没有找到新地点');
+      }
+    } catch (e) { toast(e.message || '推荐失败'); }
+    finally { if (btn) btn.disabled = false; }
+    renderFormRecommend();
+  }
+  $f('form-suggest').onclick = () => onFormSuggest(false);
+  $f('form-refresh-places').onclick = () => onFormSuggest(true);
+  renderFormRecommend();
+
+  // 编辑已有行程时，把已存地点清单也放进表单分桶；候选池同时进表单的推荐区
+  if (tripId) {
+    api('listplacepicks', { tripId, personName: state.myName }).then((data) => {
       const list = (data.picks || data.places || data.list || []).map(normPick);
-      state.formPicks = list.filter((p) => p.bucket === 'must' || p.bucket === 'consider');
-      renderFormBuckets(root);
+      if (isEdit && trip.id) {
+        state.formPicks = list.filter((p) => p.bucket === 'must' || p.bucket === 'consider');
+        renderFormBuckets(root);
+      }
+      formPool = list.filter((p) => p.bucket === 'pool');
+      renderFormRecommend();
     }).catch(() => {});
   }
 }
@@ -728,7 +832,8 @@ function moveFormPick(p, bucket, root) {
       id: p.id || null, name: p.name, category: p.category || '景点',
       highlight: p.highlight || '', basis: p.basis || '',
       sourcePlatform: p.sourcePlatform || '', sourceUrl: p.sourceUrl || '',
-      bucket, bucketChanged: false,
+      // 已有地点行的分桶变了（比如候选池里的卡片被移到必须去），保存时要同步回服务端
+      bucket, bucketChanged: !!p.id,
     });
   }
   renderFormBuckets(root);
@@ -1354,6 +1459,7 @@ function openMyBriefForm() {
     localStorage.setItem('tp_my_name', state.myName);
   });
   mountTripForm($('#my-brief-form-root'), Object.assign({}, base, { id: undefined }), {
+    tripId: state.trip.id,
     onCancel: () => { clearPresence(); state.briefEditing = false; state.briefFormOpen = false; renderBriefSection(); },
     onSubmit: async (v) => {
       const name = $('#my-name').value.trim();
@@ -1362,6 +1468,10 @@ function openMyBriefForm() {
       localStorage.setItem('tp_my_name', name);
       const res = await api('submitbrief', Object.assign({ tripId: state.trip.id, personName: name }, v));
       if (res && res.trip) state.trip = normTrip(res.trip); // 创建者提交直接改了行程记录，同步本地
+      // 表单里从候选池挑的地点（已有地点行）按分桶同步回服务端；必须去的也会经必去文本再同步一次，两边按名字去重，不会重复建
+      for (const p of state.formPicks) {
+        if (p.id) { try { await api('setplacebucket', { id: p.id, bucket: p.bucket, personName: name }); } catch (e) {} }
+      }
       await clearPresence();
       toast('已保存你的需求');
       state.briefEditing = false; state.briefFormOpen = false;
