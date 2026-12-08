@@ -1121,13 +1121,14 @@ async function renderDetail(app, id) {
   renderRoomShare();
   renderWeatherSlot();
   renderBriefSection();
-  // 1.1.9：恢复 1.1.7 的进房间自动展开——刚加入房间自动展开“我的需求”表单（预填创建者需求作起点）；
+  // 1.1.9：恢复 1.1.7 的进房间自动展开——刚加入房间自动展开“我的需求”表单；
+  // 1.1.10：表单只带房间共有的目的地/日期/人数作起点，不再预填创建者的整份答案。
   // 否则目的地待定时自动展开“调整需求”表单；只展开其一，避免两个表单同时挡在前面
   const wasJustJoined = !!state.justJoined;
   if (wasJustJoined && !state.justJoinedHandled) {
     state.justJoinedHandled = true;
     state.justJoined = false;
-    openMyBriefForm(true);
+    openMyBriefForm();
     const bt = $('#brief-toggle');
     if (bt) bt.textContent = '收起';
   } else if ((!t.destination || t.destination === '待定') && state._autoBriefFor !== id) {
@@ -1329,6 +1330,7 @@ function renderBriefSection() {
   const submittedNames = state.briefs.map((b) => b.personName);
   const creatorName = (t.creatorName || '').trim();
   const creatorLabel = creatorName ? `（${creatorName}）` : '创建者';
+  const isCreator = !!myName && !!creatorName && myName === creatorName; // 1.1.10：创建者的需求在行程记录里，没有单独提交行也算“已有”
   const creatorFilling = creatorName ? editingSet.has(creatorName) : false;
   // 只在填、还没提交的人（创建者除外，已在创建者框里显示）
   const fillingOnly = (state.editingNames || []).filter((n) => n && !submittedNames.includes(n) && n !== creatorName);
@@ -1366,7 +1368,7 @@ function renderBriefSection() {
         <h2>成员汇总 · 需求收集</h2>
         <div class="sub">${esc(sub)}</div>
       </div>
-      <button class="btn btn-sm" id="brief-toggle">${state.briefFormOpen ? '收起' : (myBrief ? '改我的需求' : '＋ 填写我的需求')}</button>
+      <button class="btn btn-sm" id="brief-toggle">${state.briefFormOpen ? '收起' : (myBrief || isCreator ? '改我的需求' : '＋ 填写我的需求')}</button>
     </div>
     <details class="fold"><summary>说明</summary><div class="body"><p>房间里每个人各自填一份和创建者相同的需求表单，互不覆盖；应到人数就是需求里填的「人数」。</p></div></details>
     ${counts.expected === 0 ? '<div class="slot dashed">创建者还没在需求里填人数，填好后这里会按人数显示还差几人提交。</div>' : `<p style="margin:8px 0 0; font-weight:600;">${esc(statusLine)}</p>`}
@@ -1386,7 +1388,7 @@ function renderBriefSection() {
 
   $('#brief-toggle').onclick = () => {
     state.briefFormOpen = !state.briefFormOpen;
-    if (state.briefFormOpen) { openMyBriefForm(false); const t = $('#brief-toggle'); if (t) t.textContent = '收起'; }
+    if (state.briefFormOpen) { openMyBriefForm(); const t = $('#brief-toggle'); if (t) t.textContent = '收起'; }
     else { clearPresence(); state.briefEditing = false; $('#my-brief-form').innerHTML = ''; renderBriefSection(); }
   };
   $$('[data-del-brief]', slot).forEach((b) => {
@@ -1395,7 +1397,7 @@ function renderBriefSection() {
       try { await api('deletebriefsubmission', { id: Number(b.dataset.delBrief), personName: state.myName }); await refreshBriefsOnly(); } catch (e) { toast(e.message); }
     };
   });
-  if (state.briefFormOpen) openMyBriefForm(false);
+  if (state.briefFormOpen) openMyBriefForm();
 }
 async function refreshBriefsOnly() {
   try {
@@ -1406,7 +1408,11 @@ async function refreshBriefsOnly() {
     updateGenButton();
   } catch (e) { toast(e.message); }
 }
-function openMyBriefForm(prefillCreator) {
+// 1.1.10：需求表单按人隔离——只显示自己的需求。
+// 有自己的已提交需求就改自己的；创建者还没单独提交时，行程记录就是创建者自己的需求；
+// 其他人第一次填时只带房间共有的目的地/日期/人数作起点，预算/必去/节奏/交通/备注等个人项留空，
+// 不再把创建者的整份答案预填进来。
+function openMyBriefForm() {
   state.briefFormOpen = true;
   state.briefEditing = true;
   startPresenceHeartbeat();
@@ -1414,7 +1420,18 @@ function openMyBriefForm(prefillCreator) {
   if (!host) return;
   const myName = state.myName;
   const myBrief = myName ? state.briefs.find((b) => b.personName === myName) : null;
-  const base = myBrief || (prefillCreator ? state.trip : null) || state.trip;
+  const creatorName = ((state.trip && state.trip.creatorName) || '').trim();
+  const isCreator = !!myName && !!creatorName && myName === creatorName;
+  let base;
+  if (myBrief) base = myBrief;
+  else if (isCreator) base = state.trip;
+  else base = {
+    destination: state.trip.destination,
+    startDate: state.trip.startDate,
+    endDate: state.trip.endDate,
+    days: state.trip.days,
+    travelers: state.trip.travelers,
+  };
   host.innerHTML = `
     <div style="border-top:1px solid var(--line); margin-top:12px; padding-top:12px;">
       <h3>我的需求</h3>
@@ -1436,7 +1453,8 @@ function openMyBriefForm(prefillCreator) {
       if (!name) { toast('先写上你的名字'); $('#my-name').focus(); throw new Error('先写上你的名字'); }
       state.myName = name;
       localStorage.setItem('tp_my_name', name);
-      await api('submitbrief', Object.assign({ tripId: state.trip.id, personName: name }, v));
+      const res = await api('submitbrief', Object.assign({ tripId: state.trip.id, personName: name }, v));
+      if (res && res.trip) state.trip = normTrip(res.trip); // 创建者提交直接改了行程记录，同步本地
       await clearPresence();
       toast('已保存你的需求');
       state.briefEditing = false; state.briefFormOpen = false;
