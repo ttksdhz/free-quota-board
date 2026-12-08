@@ -897,7 +897,7 @@ async function loadDetailData(id) {
     api('listcheckins', { tripId: id, personName: state.myName }).then((d) => (d.checkins || d.list || [])).catch(() => []),
   ]);
   state.briefs = briefs; state.picks = picks; state.checkins = checkins;
-  state.weather = null; state.route = null;
+  state.weather = null; state.route = null; state.routeLoaded = false;
   if (t.startDate) {
     api('getweather', { id, personName: state.myName }).then((d) => {
       state.weather = d;
@@ -908,8 +908,12 @@ async function loadDetailData(id) {
   if (t.plan && t.plan.days && t.plan.days.length) {
     api('getdayroute', { id, personName: state.myName }).then((d) => {
       state.route = d;
+      state.routeLoaded = true;
       if (state.view === 'detail') renderPlanSection();
-    }).catch(() => {});
+    }).catch(() => {
+      state.routeLoaded = true;
+      if (state.view === 'detail') renderPlanSection();
+    });
   }
 }
 
@@ -1609,6 +1613,7 @@ function planHtml(plan) {
       ${l.basis ? `<div class="small">${esc(l.basis)}</div>` : ''}`).join('')}` : ''}
 
     <h3 class="section-title">逐日行程</h3>
+    <div class="hint err hidden" id="route-hint">地图和站间箭头暂时出不来：地点定位没成功，稍后刷新页面重试。</div>
     <div id="days-root"></div>
 
     ${analysis.overview || analysis.dayAllocation || analysis.budgetLogic || analysis.transportComparison ? `
@@ -1646,6 +1651,12 @@ function bindPlanSection(plan) {
   const root = $('#days-root');
   if (!root) return;
   root.innerHTML = (plan.days || []).map((day, di) => dayHtml(day, di)).join('');
+  // 路线定位提示：路线已返回、但一个坐标都没拿到时才提示（加载中不提示）
+  const routeHint = $('#route-hint');
+  if (routeHint) {
+    const hasCoords = !!(state.route && (state.route.days || []).some((d) => (d.stops || []).some((s) => s.lat != null && s.lon != null)));
+    routeHint.classList.toggle('hidden', !state.routeLoaded || hasCoords);
+  }
   // 地图：逐日渲染
   (plan.days || []).forEach((day, di) => initDayMap(day, di));
   // 打卡按钮
@@ -1782,17 +1793,25 @@ async function saveEditedPlan() {
 }
 
 /* ---------- 每日路线图（Leaflet + OSM） ---------- */
+// Leaflet 已随应用打包在本地（public/vendor/），不依赖 unpkg CDN；
+// 本地加载失败时再回退 CDN。
 let leafletLoading = null;
 function ensureLeaflet() {
   if (window.L) return Promise.resolve(true);
   if (leafletLoading) return leafletLoading;
   leafletLoading = new Promise((resolve) => {
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    s.onload = () => resolve(!!window.L);
-    s.onerror = () => resolve(false);
-    document.head.appendChild(s);
-    setTimeout(() => resolve(!!window.L), 8000);
+    const loadOne = (src, timeoutMs) => new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => ok(!!window.L);
+      s.onerror = () => ok(false);
+      document.head.appendChild(s);
+      setTimeout(() => ok(!!window.L), timeoutMs);
+    });
+    (async () => {
+      if (await loadOne('public/vendor/leaflet.js', 5000)) { resolve(true); return; }
+      resolve(await loadOne('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 8000));
+    })();
   });
   return leafletLoading;
 }
