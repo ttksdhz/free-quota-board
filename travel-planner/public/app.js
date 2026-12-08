@@ -120,21 +120,6 @@ function normBrief(b) {
     personName: pick(b, 'personName', 'person_name') || '',
   });
 }
-function normWish(w) {
-  return {
-    id: w.id, tripId: pick(w, 'tripId', 'trip_id'),
-    personName: pick(w, 'personName', 'person_name') || '',
-    wantPlaces: pick(w, 'wantPlaces', 'want_places') || '',
-    mustPlay: pick(w, 'mustPlay', 'must_play') || '',
-    budgetCap: pick(w, 'budgetCap', 'budget_cap'),
-    pace: w.pace || '', diet: w.diet || '',
-    transportOk: pick(w, 'transportOk', 'transport_ok') || '',
-    timeLimits: pick(w, 'timeLimits', 'time_limits') || '',
-    notes: w.notes || '',
-    createdAt: pick(w, 'createdAt', 'created_at') || '',
-  };
-}
-
 /* ---------- 状态 ---------- */
 const state = {
   view: 'home',
@@ -152,24 +137,19 @@ const state = {
   briefs: [],
   editingNames: [],           // 正在填需求的人名（presence，60 秒过期）
   picks: [],
-  wishes: [],
   weather: null,
   route: null,
   checkins: [],
   settings: null,
   reminders: null,
   briefEditing: false,
-  wishEditingId: null,
-  wishFormOpen: false,       // 同行者想法表单是否展开
   editPlan: false,
   generating: false,
   genStep: 0,
   pollTimer: null,
   presenceTimer: null,        // “正在填写”心跳定时器（20 秒一次）
-  formPicks: [],              // 表单内 AI 推荐地点分桶结果
+  formPicks: [],              // 表单内地点分桶结果（编辑时从已存地点清单载入）
   formRemovedPickIds: [],
-  previewLoading: false,
-  previewTimer: null,
   myName: localStorage.getItem('tp_my_name') || '',
   rememberMe: localStorage.getItem('tp_remember_me') === '1', // “记住我”：勾过则下次打开不再弹框
 };
@@ -476,7 +456,7 @@ function renderNewFormSlot() {
         <summary>填写说明</summary>
         <div class="body">
           <p>1. 先填目的地、日期、人数和预算，AI 会按你的上限排钱；勾了「我还没想好」的项不单独设限。</p>
-          <p>2. 出发地和目的地填完后，稍等一下会出现 AI 推荐地点，点卡片上的「必须去」或「选去」即可。</p>
+          <p>2. 保存后进房间，在地点清单里点「AI 按分类推荐地点」，挑想去的地方。</p>
           <p>3. 建房间后把 6 位房间号发给同行人，每人各自填一份需求，人齐了再统一生成规划。</p>
           <p>4. 生成后可以在行程里点「我到了」打卡，也可以在右下角找规划师调整行程。</p>
         </div>
@@ -520,7 +500,6 @@ function mountTripForm(root, trip, opts) {
   const local = localList(t.transportLocal);
   state.formPicks = [];
   state.formRemovedPickIds = [];
-  state.previewLoading = false;
 
   root.innerHTML = `
   <form id="trip-form" novalidate>
@@ -601,7 +580,6 @@ function mountTripForm(root, trip, opts) {
       </div>
     </div>
 
-    <div id="preview-slot"></div>
     <div id="form-buckets" class="hidden">
       <div class="dropzone">
         <h4>必须去 <span class="small" id="must-count"></span></h4>
@@ -653,18 +631,6 @@ function mountTripForm(root, trip, opts) {
   }
   $f('f-start').addEventListener('change', deriveDays);
   $f('f-end').addEventListener('change', deriveDays);
-
-  // 出发地 + 目的地填完停顿约 1 秒自动触发 previewplaces
-  function schedulePreview() {
-    clearTimeout(state.previewTimer);
-    state.previewTimer = setTimeout(() => {
-      const dest = $f('f-destination').value.trim();
-      const org = $f('f-origin').value.trim();
-      if (dest && org) runPreview(root, collectValues());
-    }, 1000);
-  }
-  $f('f-destination').addEventListener('input', schedulePreview);
-  $f('f-origin').addEventListener('input', schedulePreview);
 
   function collectValues() {
     const bdOut = { transport: 0, lodging: 0, food: 0, tickets: 0, shopping: 0, other: 0, undecided: {} };
@@ -753,54 +719,6 @@ function mountTripForm(root, trip, opts) {
   }
 }
 
-/* ---------- AI 推荐地点（表单态） ---------- */
-async function runPreview(root, values) {
-  const slot = $('#preview-slot', root);
-  if (!slot) return;
-  if (state.previewLoading) return;
-  state.previewLoading = true;
-  slot.innerHTML = '<div class="card" style="margin:8px 0;"><div class="sub">正在找' + esc(values.destination) + '的好地方…</div></div>';
-  try {
-    const exclude = state.formPicks.map((p) => p.name);
-    const data = await api('previewplaces', {
-      destination: values.destination, origin: values.origin,
-      days: values.days, travelers: values.travelers,
-      interests: values.interests, mustVisit: values.mustVisit,
-      pace: values.pace, exclude,
-    });
-    const places = (data.places || data.list || []).filter((p) => p && p.name);
-    if (!places.length) { slot.innerHTML = '<div class="hint">这次没找到合适的地点，换个写法再试试。</div>'; return; }
-    slot.innerHTML = `
-      <div class="mt12"><h3>AI 推荐地点</h3>
-      <p class="sub">点卡片上的「必须去」或「选去」按钮。</p></div>
-      <div id="preview-list">${places.map((p, i) => placeCardHtml(p, i)).join('')}</div>`;
-    $$('.place-card', slot).forEach((el) => {
-      const p = places[Number(el.dataset.idx)];
-      bindPlaceCardButtons(el, p, (bucket) => moveFormPick(p, bucket, root));
-    });
-  } catch (e) {
-    slot.innerHTML = '<div class="hint err">' + esc(e.message || '推荐地点失败，稍后再试') + '</div>';
-  } finally {
-    state.previewLoading = false;
-  }
-}
-
-function placeCardHtml(p, i) {
-  const name = esc(p.name || '');
-  return `
-  <div class="place-card" data-idx="${i}" data-name="${esc(p.name || '')}">
-    <div class="pname">${name} <span class="cat-tag">${esc(p.category || '景点')}</span></div>
-    ${p.highlight ? `<div class="phl">${esc(p.highlight)}</div>` : ''}
-    ${p.basis ? `<div class="pbasis">${esc(p.basis)}</div>` : ''}
-    <div class="pfoot">
-      ${p.sourcePlatform ? `<span class="stamp">${esc(p.sourcePlatform)}</span>` : ''}
-      ${p.sourceUrl ? `<a class="mini-link" href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">来源页</a>` : ''}
-      <button type="button" class="btn btn-sm" data-to="must">必须去</button>
-      <button type="button" class="btn btn-sm" data-to="consider">选去</button>
-    </div>
-  </div>`;
-}
-
 function moveFormPick(p, bucket, root) {
   const existing = state.formPicks.find((x) => x.name === p.name);
   if (existing) {
@@ -853,10 +771,6 @@ function renderFormBuckets(root) {
   renderList($('#consider-list', box), consider, 'must');
 }
 
-function bindPlaceCardButtons(el, data, onDrop) {
-  $$('[data-to]', el).forEach((b) => { b.onclick = () => onDrop(b.dataset.to); });
-}
-
 /* ---------- 详情页 ---------- */
 async function loadTripById(id) {
   // 1.1.9：详情页取行程本身走 gettrip（带身份）；非成员服务端抛 not_member，loadDetailData 透传给 renderDetail 显示加入提示
@@ -868,13 +782,12 @@ async function loadTripById(id) {
 async function loadDetailData(id) {
   const t = await loadTripById(id);
   state.trip = t;
-  const [briefs, picks, wishes, checkins] = await Promise.all([
+  const [briefs, picks, checkins] = await Promise.all([
     api('listbriefsubmissions', { tripId: id, personName: state.myName }).then((d) => { state.editingNames = Array.isArray(d.editing) ? d.editing : []; return (d.submissions || d.briefs || d.list || []).map(normBrief); }).catch(() => []),
     api('listplacepicks', { tripId: id, personName: state.myName }).then((d) => (d.picks || d.places || d.list || []).map(normPick)).catch(() => []),
-    api('listwishes', { tripId: id, personName: state.myName }).then((d) => (d.wishes || d.list || []).map(normWish)).catch(() => []),
     api('listcheckins', { tripId: id, personName: state.myName }).then((d) => (d.checkins || d.list || [])).catch(() => []),
   ]);
-  state.briefs = briefs; state.picks = picks; state.wishes = wishes; state.checkins = checkins;
+  state.briefs = briefs; state.picks = picks; state.checkins = checkins;
   state.weather = null; state.route = null;
   if (t.startDate) {
     api('getweather', { id, personName: state.myName }).then((d) => {
@@ -1052,14 +965,12 @@ async function renderDetail(app, id) {
     <div id="brief-slot"></div>
     <div id="plan-slot"></div>
     <div id="places-slot"></div>
-    <div id="wishes-slot"></div>
   ` : `
     <div id="room-share-slot"></div>
     <div id="weather-slot"></div>
     <div id="brief-slot"></div>
     <div id="places-slot"></div>
     <div class="card center noplan"><div class="empty" style="padding:12px;">还没有行程单<br><span class="small">先点上方「调整需求」把这个房间的需求填好（目的地、日期、人数），同行人再用房间号加入、各自提交需求。</span></div></div>
-    <div id="wishes-slot"></div>
   `}
   <div class="del-footer" id="delete-slot">
     <hr>
@@ -1136,7 +1047,6 @@ async function renderDetail(app, id) {
     openBriefForm();
   }
   renderPlacesSection();
-  renderWishesSection();
   if (hasPlan) renderPlanSection();
   if (hasPlan) mountFab();
   updateGenButton();
@@ -1152,10 +1062,7 @@ async function renderDetail(app, id) {
       const d = await api('listbriefsubmissions', { tripId: state.trip.id, personName: state.myName });
       state.briefs = (d.submissions || d.briefs || d.list || []).map(normBrief);
       state.editingNames = Array.isArray(d.editing) ? d.editing : [];
-      const w = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
-      state.wishes = (w.wishes || w.list || []).map(normWish);
       renderBriefSection();
-      renderWishesSection();
       updateGenButton();
     } catch (e) { /* 下一轮再试 */ }
   }, 4000);
@@ -1370,7 +1277,7 @@ function renderBriefSection() {
       </div>
       <button class="btn btn-sm" id="brief-toggle">${state.briefFormOpen ? '收起' : (myBrief || isCreator ? '改我的需求' : '＋ 填写我的需求')}</button>
     </div>
-    <details class="fold"><summary>说明</summary><div class="body"><p>房间里每个人各自填一份和创建者相同的需求表单，互不覆盖；应到人数就是需求里填的「人数」。</p></div></details>
+    <details class="fold"><summary>说明</summary><div class="body"><p>房间里每个人各自填一份和创建者相同的需求表单，互不覆盖；应到人数就是需求里填的「人数」。每个人的想法、备注都写在自己那份需求表单的「其他备注」里。</p></div></details>
     ${counts.expected === 0 ? '<div class="slot dashed">创建者还没在需求里填人数，填好后这里会按人数显示还差几人提交。</div>' : `<p style="margin:8px 0 0; font-weight:600;">${esc(statusLine)}</p>`}
     <div class="member-grid">
       ${creatorBoxHtml}
@@ -1774,12 +1681,16 @@ function renderPlacesSection() {
         <div id="bucket-${key}"></div>
       </div>`;
   const suggestLabel = state.picks.length ? '再推荐一批' : 'AI 按分类推荐地点';
+  const hasPool = state.picks.some((p) => p.bucket === 'pool');
   slot.innerHTML = `
   <div class="card">
     <div class="rail"><i></i><i></i><i></i></div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <h2>地点清单</h2>
-      <button class="btn btn-primary btn-sm" id="btn-suggest">${suggestLabel}</button>
+      <span style="display:flex; gap:6px; flex-wrap:wrap;">
+        ${hasPool ? '<button class="btn btn-sm" id="btn-refresh-places">换一批</button>' : ''}
+        <button class="btn btn-primary btn-sm" id="btn-suggest">${suggestLabel}</button>
+      </span>
     </div>
     <details class="fold"><summary>怎么用</summary><div class="body"><p>AI 按景点、美食、住宿、购物、体验五类推荐地点，先都在候选里；铁定要去的点卡片上的「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
     <div id="suggest-slot"></div>
@@ -1798,6 +1709,8 @@ function renderPlacesSection() {
   </div>`;
   renderBuckets();
   $('#btn-suggest').onclick = onSuggestPlaces;
+  const rfBtn = $('#btn-refresh-places');
+  if (rfBtn) rfBtn.onclick = onRefreshPlaces;
   $('#btn-add-place').onclick = async () => {
     const name = $('#add-name').value.trim();
     const errEl = $('#add-place-error');
@@ -1819,14 +1732,8 @@ const BUCKET_EMPTY = {
   consider: '有点心动、还没定的先放这里',
   pool: '还没有候选地点，点上面按钮让 AI 按分类推荐一批',
 };
-function renderBuckets() {
-  ['pool', 'must', 'consider'].forEach((key) => {
-    const list = state.picks.filter((p) => p.bucket === key);
-    const box = $('#bucket-' + key);
-    if (!box) return;
-    const cnt = $('#count-' + key);
-    if (cnt) cnt.textContent = list.length ? '（' + list.length + '）' : '';
-    box.innerHTML = list.length ? list.map((p) => `
+function pickCardHtml(p, key) {
+  return `
       <div class="place-card" data-pick-id="${p.id}">
         <div class="pname">${esc(p.name)} <span class="cat-tag">${esc(p.category)}</span></div>
         ${p.highlight ? `<div class="phl">${esc(p.highlight)}</div>` : ''}
@@ -1838,7 +1745,31 @@ function renderBuckets() {
             `<button type="button" class="btn btn-sm" data-to="${b}">${b === 'must' ? '必须去' : b === 'consider' ? '选去' : '候选地点'}</button>`).join('')}
           <button type="button" class="btn btn-sm btn-danger" data-del="1">删除</button>
         </div>
-      </div>`).join('') : '<div class="dz-hint">' + BUCKET_EMPTY[key] + '</div>';
+      </div>`;
+}
+function renderBuckets() {
+  ['pool', 'must', 'consider'].forEach((key) => {
+    const list = state.picks.filter((p) => p.bucket === key);
+    const box = $('#bucket-' + key);
+    if (!box) return;
+    const cnt = $('#count-' + key);
+    if (cnt) cnt.textContent = list.length ? '（' + list.length + '）' : '';
+    if (!list.length) {
+      box.innerHTML = '<div class="dz-hint">' + BUCKET_EMPTY[key] + '</div>';
+    } else if (key === 'pool') {
+      // 候选地点按项目（景点 / 美食 / 住宿 / 购物 / 体验）分组
+      const groups = [];
+      for (const c of PLACE_CATS) {
+        const items = list.filter((p) => p.category === c);
+        if (items.length) groups.push([c, items]);
+      }
+      const rest = list.filter((p) => !PLACE_CATS.includes(p.category));
+      if (rest.length) groups.push(['其他', rest]);
+      box.innerHTML = groups.map(([c, items]) =>
+        `<div class="pool-cat"><h5>${esc(c)}（${items.length}）</h5>${items.map((p) => pickCardHtml(p, key)).join('')}</div>`).join('');
+    } else {
+      box.innerHTML = list.map((p) => pickCardHtml(p, key)).join('');
+    }
     $$('.place-card', box).forEach((el) => {
       const p = state.picks.find((x) => x.id === Number(el.dataset.pickId));
       if (!p) return;
@@ -1875,114 +1806,31 @@ async function onSuggestPlaces() {
     const added = data.added || data.count || 0;
     toast(added ? '已加入候选池 ' + added + ' 个' : '没有找到新地点');
     await refreshPicksOnly();
-    if (slot) slot.innerHTML = '';
+    renderPlacesSection();
   } catch (e) {
     if (slot) slot.innerHTML = '<div class="hint err">' + esc(e.message || '推荐失败') + '</div>';
   } finally {
-    btn.disabled = false; btn.textContent = state.picks.length ? '再推荐一批' : 'AI 按分类推荐地点';
+    const b2 = $('#btn-suggest');
+    if (b2) { b2.disabled = false; b2.textContent = state.picks.length ? '再推荐一批' : 'AI 按分类推荐地点'; }
   }
 }
-
-/* ---------- 同行者想法 ---------- */
-function renderWishesSection() {
-  const slot = $('#wishes-slot');
-  if (!slot || !state.trip) return;
-  const editing = state.wishEditingId != null
-    ? state.wishes.find((w) => w.id === state.wishEditingId) : null;
-  const showForm = state.wishFormOpen || !!editing;
-  slot.innerHTML = `
-  <div class="card">
-    <div class="rail"><i></i><i></i><i></i></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <h2>一起规划 · 同行者想法</h2>
-      <span class="small">${state.wishes.length} 人已提交 · 实时同步</span>
-      <button class="btn btn-sm" id="wish-toggle">${showForm ? '收起' : '＋ 提交我的想法'}</button>
-    </div>
-    <details class="fold"><summary>说明</summary><div class="body"><p>每个人想去哪、想怎么玩，都写在这里；规划时会把大家的想法都考虑进去。</p></div></details>
-    <div id="wish-form-wrap" class="${showForm ? '' : 'hidden'}">
-    <form id="wish-form">
-      <div class="form-grid">
-        <div class="field"><label>我是谁 <span class="req">*</span></label><input id="w-name" placeholder="名字或昵称" value="${esc(editing ? editing.personName : state.myName)}"></div>
-        <div class="field"><label>预算上限（元）</label><input id="w-cap" type="number" min="0" value="${editing && editing.budgetCap != null ? esc(editing.budgetCap) : ''}"></div>
-        <div class="field full"><label>想去的地方</label><input id="w-places" placeholder="如：西湖、灵隐寺" value="${esc(editing ? editing.wantPlaces : '')}"></div>
-        <div class="field full"><label>必玩的点</label><input id="w-play" placeholder="如：一定要看日出" value="${esc(editing ? editing.mustPlay : '')}"></div>
-        <div class="field"><label>节奏</label><select id="w-pace"><option value="">不限</option>${['轻松', '适中', '紧凑'].map((p) => `<option ${editing && editing.pace === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
-        <div class="field"><label>饮食</label><input id="w-diet" placeholder="如：不吃辣、素食" value="${esc(editing ? editing.diet : '')}"></div>
-        <div class="field full"><label>交通接受度</label><input id="w-transport" placeholder="如：不坐夜班车、能接受 2 小时车程" value="${esc(editing ? editing.transportOk : '')}"></div>
-        <div class="field full"><label>时间限制</label><input id="w-time" placeholder="如：每天 10 点后才出门" value="${esc(editing ? editing.timeLimits : '')}"></div>
-        <div class="field full"><label>备注</label><textarea id="w-notes">${esc(editing ? editing.notes : '')}</textarea></div>
-      </div>
-      <div class="btn-row">
-        <button type="submit" class="btn btn-primary">${editing ? '保存修改' : '提交想法'}</button>
-        ${editing ? '<button type="button" class="btn" id="w-cancel">取消编辑</button>' : ''}
-      </div>
-      <div class="hint err hidden" id="wish-error"></div>
-    </form>
-    </div>
-    <div id="wish-list" class="mt12">
-      ${state.wishes.length ? state.wishes.map((w) => `
-        <div class="wish-card">
-          <h4>${esc(w.personName)}
-            <span><button class="linkbtn" data-edit-wish="${w.id}">编辑</button>
-            <button class="linkbtn muted" data-del-wish="${w.id}">删除</button></span>
-          </h4>
-          ${w.wantPlaces ? `<div class="wrow"><b>想去：</b>${esc(w.wantPlaces)}</div>` : ''}
-          ${w.mustPlay ? `<div class="wrow"><b>必玩：</b>${esc(w.mustPlay)}</div>` : ''}
-          ${w.budgetCap != null ? `<div class="wrow"><b>预算上限：</b>${money(w.budgetCap)}</div>` : ''}
-          ${w.pace ? `<div class="wrow"><b>节奏：</b>${esc(w.pace)}</div>` : ''}
-          ${w.diet ? `<div class="wrow"><b>饮食：</b>${esc(w.diet)}</div>` : ''}
-          ${w.transportOk ? `<div class="wrow"><b>交通：</b>${esc(w.transportOk)}</div>` : ''}
-          ${w.timeLimits ? `<div class="wrow"><b>时间：</b>${esc(w.timeLimits)}</div>` : ''}
-          ${w.notes ? `<div class="wrow"><b>备注：</b>${esc(w.notes)}</div>` : ''}
-        </div>`).join('') : '<div class="slot dashed">还没有人提交想法。把应用分享给同行的人，每人填一份，规划时就不会漏掉谁。</div>'}
-    </div>
-  </div>`;
-  $('#wish-toggle').onclick = () => {
-    state.wishFormOpen = !state.wishFormOpen;
-    if (!state.wishFormOpen) state.wishEditingId = null;
-    renderWishesSection();
-  };
-  $('#wish-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = $('#wish-error');
-    errEl.classList.add('hidden');
-    const personName = $('#w-name').value.trim();
-    if (!personName) { errEl.textContent = '先写上是谁的想法（名字或昵称）'; errEl.classList.remove('hidden'); return; }
-    const payload = {
-      tripId: state.trip.id, personName,
-      wantPlaces: $('#w-places').value.trim(), mustPlay: $('#w-play').value.trim(),
-      budgetCap: $('#w-cap').value === '' ? null : Number($('#w-cap').value),
-      pace: $('#w-pace').value, diet: $('#w-diet').value.trim(),
-      transportOk: $('#w-transport').value.trim(), timeLimits: $('#w-time').value.trim(),
-      notes: $('#w-notes').value.trim(),
-    };
-    try {
-      if (editing) await api('updatewish', Object.assign({ id: editing.id }, payload));
-      else await api('addwish', payload);
-      state.myName = personName;
-      localStorage.setItem('tp_my_name', personName);
-      state.wishEditingId = null;
-      state.wishFormOpen = false;
-      const d = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
-      state.wishes = (d.wishes || d.list || []).map(normWish);
-      renderWishesSection();
-      toast(editing ? '想法已更新' : '想法已提交');
-    } catch (err) { errEl.textContent = err.message || '提交失败'; errEl.classList.remove('hidden'); }
-  });
-  const cancelBtn = $('#w-cancel');
-  if (cancelBtn) cancelBtn.onclick = () => { state.wishEditingId = null; state.wishFormOpen = false; renderWishesSection(); };
-  $$('[data-edit-wish]', slot).forEach((b) => { b.onclick = () => { state.wishEditingId = Number(b.dataset.editWish); renderWishesSection(); $('#wishes-slot').scrollIntoView({ behavior: 'smooth' }); }; });
-  $$('[data-del-wish]', slot).forEach((b) => {
-    b.onclick = async () => {
-      if (!confirm('删除这条想法？')) return;
-      try {
-        await api('deletewish', { id: Number(b.dataset.delWish), personName: state.myName });
-        const d = await api('listwishes', { tripId: state.trip.id, personName: state.myName });
-        state.wishes = (d.wishes || d.list || []).map(normWish);
-        renderWishesSection();
-      } catch (e) { toast(e.message); }
-    };
-  });
+async function onRefreshPlaces() {
+  const slot = $('#suggest-slot');
+  const btn = $('#btn-refresh-places');
+  if (btn) { btn.disabled = true; btn.textContent = '换一批…'; }
+  if (slot) slot.innerHTML = '<div class="sub">正在换一批新的候选地点…</div>';
+  try {
+    const data = await api('suggestplaces', { tripId: state.trip.id, personName: state.myName, replace: true });
+    const added = data.added || data.count || 0;
+    toast(added ? '已换一批，共 ' + added + ' 个' : '没有找到新地点');
+    await refreshPicksOnly();
+    renderPlacesSection();
+  } catch (e) {
+    if (slot) slot.innerHTML = '<div class="hint err">' + esc(e.message || '换一批失败') + '</div>';
+  } finally {
+    const b2 = $('#btn-refresh-places');
+    if (b2) { b2.disabled = false; b2.textContent = '换一批'; }
+  }
 }
 
 /* ---------- 规划师悬浮图标 ---------- */
