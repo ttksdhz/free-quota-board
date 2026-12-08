@@ -1448,21 +1448,34 @@ function briefText(b) {
   return parts.join('\n');
 }
 
-async function buildPlanPrompt(trip, extraInstruction) {
-  const briefs = db.prepare('SELECT * FROM brief_submissions WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
-  const picks = db.prepare('SELECT * FROM place_picks WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
-  const must = picks.filter((p) => p.bucket === 'must');
-  const consider = picks.filter((p) => p.bucket === 'consider');
-  const weather = await computeWeather(trip, false);
-  const weatherLines = weather.days.map((d) =>
-    `${d.date}：${d.text} ${d.low != null ? d.low : ''}~${d.high != null ? d.high : ''}°C${d.rain != null ? ' 降雨概率 ' + d.rain + '%' : ''}`).join('\n');
-  const evidence = await ddgSearchMany([
+// 生成前的资料收集：天气和证据并行查，总共最多等 20 秒；
+// 超时就用已拿到的数据继续生成，不卡住（提示词本身能处理空天气/空证据）。
+// 注意：超时的那一路仍在后台跑完，和风查到了还会把 weather_json 写回库里，下次直接用缓存。
+async function gatherPlanContext(trip) {
+  let weather = { days: [], source: '', warning: '' };
+  let evidence = [];
+  const weatherP = computeWeather(trip, false).then((w) => { weather = w; }).catch(() => {});
+  const evidenceP = ddgSearchMany([
     `${trip.destination} 旅游攻略`,
     `${trip.destination} 美食 餐厅 推荐`,
     `${trip.destination} 酒店 住宿 推荐`,
     `${trip.origin ? trip.origin + ' 到 ' + trip.destination + ' 高铁' : trip.destination + ' 高铁'}`,
     `${trip.destination} 交通 路线`,
-  ], 15000);
+  ], 15000).then((e) => { evidence = e; }).catch(() => {});
+  const done = Promise.allSettled([weatherP, evidenceP]);
+  const budget = new Promise((r) => setTimeout(r, 20000));
+  await Promise.race([done, budget]);
+  return { weather, evidence };
+}
+
+async function buildPlanPrompt(trip, extraInstruction) {
+  const briefs = db.prepare('SELECT * FROM brief_submissions WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
+  const picks = db.prepare('SELECT * FROM place_picks WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
+  const must = picks.filter((p) => p.bucket === 'must');
+  const consider = picks.filter((p) => p.bucket === 'consider');
+  const { weather, evidence } = await gatherPlanContext(trip);
+  const weatherLines = weather.days.map((d) =>
+    `${d.date}：${d.text} ${d.low != null ? d.low : ''}~${d.high != null ? d.high : ''}°C${d.rain != null ? ' 降雨概率 ' + d.rain + '%' : ''}`).join('\n');
   const lines = [];
   lines.push('创建者需求：');
   lines.push(briefText(trip));
@@ -1525,20 +1538,88 @@ function stampPlanWeather(plan, trip, weather) {
   return plan;
 }
 
+// ---- 生成 / 调整任务（后台跑，客户端轮询） ----
+// 背景：生成行程要先查天气+搜证据、再等模型写完整份行程，慢的时候超过飞牛网关的
+// 请求时限，网关直接回一个非 JSON 的 HTTP 500，前端只能报“服务器没有返回有效数据”。
+// 所以生成/调整改成：接口立刻返回，后台继续跑，前端轮询 genstatus 等结果。
+// 任务即使在网关断开后也会在服务端跑完并把行程写入库，进房间时能接着等它。
+const genJobs = new Map(); // tripId -> { kind, state: 'running'|'done'|'failed', startedAt, error }
+async function runGenerateJob(tripId, personName) {
+  const job = genJobs.get(tripId);
+  try {
+    const trip = getTripOrThrow(tripId);
+    requireMember(trip, personName);
+    const settings = getSettings();
+    if (!settings.api_key) throw new Error(NO_KEY_ERROR);
+    const { prompt, weather } = await buildPlanPrompt(trip, '');
+    const plan = await callLLM(settings, [
+      { role: 'system', content: PLANNER_RULES },
+      { role: 'user', content: prompt },
+    ], { json: true, timeoutMs: 60000 });
+    const normalized = stampPlanWeather(normalizePlan(plan), trip, weather);
+    db.prepare('UPDATE trips SET plan_json=?, status=?, updated_at=? WHERE id=?')
+      .run(JSON.stringify(normalized), 'generated', nowISO(), tripId);
+    if (job) job.state = 'done';
+  } catch (e) {
+    if (job) { job.state = 'failed'; job.error = e.message || '生成失败'; }
+    console.error('[genjob]', tripId, e && e.message ? e.message : e);
+  }
+}
+async function runAdjustJob(tripId, personName, instruction) {
+  const job = genJobs.get(tripId);
+  try {
+    const trip = getTripOrThrow(tripId);
+    requireMember(trip, personName);
+    const settings = getSettings();
+    if (!settings.api_key) throw new Error(NO_KEY_ERROR);
+    const currentPlan = safeJson(trip.plan_json, null);
+    if (!currentPlan) throw new Error('还没有生成行程，无法调整');
+    const { prompt, weather } = await buildPlanPrompt(trip, str(instruction).trim());
+    const plan = await callLLM(settings, [
+      { role: 'system', content: PLANNER_RULES },
+      { role: 'user', content: prompt + '\n\n当前行程（JSON）：\n' + JSON.stringify(currentPlan) },
+    ], { json: true, timeoutMs: 60000 });
+    const normalized = stampPlanWeather(normalizePlan(plan), trip, weather);
+    const chat = safeJson(trip.chat_json, []);
+    chat.push({ role: 'user', text: str(instruction).trim(), at: nowISO() });
+    chat.push({ role: 'assistant', text: '已按你的要求调整行程。', at: nowISO() });
+    db.prepare('UPDATE trips SET plan_json=?, chat_json=?, updated_at=? WHERE id=?')
+      .run(JSON.stringify(normalized), JSON.stringify(chat), nowISO(), tripId);
+    if (job) job.state = 'done';
+  } catch (e) {
+    if (job) { job.state = 'failed'; job.error = e.message || '调整失败'; }
+    console.error('[genjob]', tripId, e && e.message ? e.message : e);
+  }
+}
+function startGenJob(tripId, personName, kind, instruction) {
+  const existing = genJobs.get(tripId);
+  if (existing && existing.state === 'running') return existing;
+  const job = { kind, state: 'running', startedAt: Date.now(), error: '' };
+  genJobs.set(tripId, job);
+  if (kind === 'adjust') runAdjustJob(tripId, personName, instruction);
+  else runGenerateJob(tripId, personName);
+  return job;
+}
+
 actions.generateplan = async (body) => {
   const trip = getTripOrThrow(body.id);
   requireMember(trip, body.personName);
   const settings = getSettings();
   if (!settings.api_key) throw new Error(NO_KEY_ERROR);
-  const { prompt, weather } = await buildPlanPrompt(trip, '');
-  const plan = await callLLM(settings, [
-    { role: 'system', content: PLANNER_RULES },
-    { role: 'user', content: prompt },
-  ], { json: true, timeoutMs: 60000 });
-  const normalized = stampPlanWeather(normalizePlan(plan), trip, weather);
-  db.prepare('UPDATE trips SET plan_json=?, status=?, updated_at=? WHERE id=?')
-    .run(JSON.stringify(normalized), 'generated', nowISO(), trip.id);
-  return { plan: normalized };
+  startGenJob(trip.id, body.personName, 'generate');
+  return { started: true, running: true };
+};
+
+actions.genstatus = async (body) => {
+  const trip = getTripOrThrow(body.id);
+  requireMember(trip, body.personName);
+  const job = genJobs.get(trip.id);
+  const plan = safeJson(trip.plan_json, null);
+  const hasPlan = !!(plan && Array.isArray(plan.days) && plan.days.length);
+  if (!job) return { running: false, error: '', hasPlan };
+  if (job.state === 'running') return { running: true, error: '', hasPlan };
+  if (job.state === 'failed') return { running: false, error: job.error || '生成失败', hasPlan };
+  return { running: false, error: '', hasPlan };
 };
 
 actions.adjustplan = async (body) => {
@@ -1549,18 +1630,8 @@ actions.adjustplan = async (body) => {
   if (!settings.api_key) throw new Error(NO_KEY_ERROR);
   const currentPlan = safeJson(trip.plan_json, null);
   if (!currentPlan) throw new Error('还没有生成行程，无法调整');
-  const { prompt, weather } = await buildPlanPrompt(trip, str(body.instruction).trim());
-  const plan = await callLLM(settings, [
-    { role: 'system', content: PLANNER_RULES },
-    { role: 'user', content: prompt + '\n\n当前行程（JSON）：\n' + JSON.stringify(currentPlan) },
-  ], { json: true, timeoutMs: 60000 });
-  const normalized = stampPlanWeather(normalizePlan(plan), trip, weather);
-  const chat = safeJson(trip.chat_json, []);
-  chat.push({ role: 'user', text: str(body.instruction).trim(), at: nowISO() });
-  chat.push({ role: 'assistant', text: '已按你的要求调整行程。', at: nowISO() });
-  db.prepare('UPDATE trips SET plan_json=?, chat_json=?, updated_at=? WHERE id=?')
-    .run(JSON.stringify(normalized), JSON.stringify(chat), nowISO(), trip.id);
-  return { plan: normalized, chat };
+  startGenJob(trip.id, body.personName, 'adjust', str(body.instruction).trim());
+  return { started: true, running: true };
 };
 
 actions.saveplan = async (body) => {
