@@ -464,6 +464,11 @@ pre.code {
 .detail-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bucket-top { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .bucket-top { grid-template-columns: 1fr; } }
+/* 表单里 AI 推荐地点（左）和地点清单（右）左右并排；没挑好地方时推荐一栏占满整行 */
+.form-places-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; margin-top: 12px; }
+.form-places-grid > * { min-width: 0; }
+.form-places-grid.single { grid-template-columns: 1fr; }
+.form-places-grid > * > h4 { margin: 0 0 6px; font-size: 14px; }
 .dz-hint-text { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
 .noplan { padding: 36px 16px; }
 .join-card .linkbtn { color: var(--dark-ink); }
