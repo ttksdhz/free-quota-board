@@ -1330,9 +1330,13 @@ actions.suggestplaces = async (body) => {
   const replace = !!body.replace;
   // 先把表单里填的必去地点同步进“必须去”桶（再搜 AI 推荐时这些名字会被排除，不会重复进候选池）
   const mustAdded = syncMustVisitPicks(trip.id);
-  const places = await runPlaceSearch(trip.destination, {
-    origin: trip.origin, days: trip.days, travelers: trip.travelers,
-    interests: trip.interests, mustVisit: trip.must_visit, pace: trip.pace,
+  // 表单里点推荐时，目的地/偏好以表单当前填的为准（还没保存的行程记录可能是旧的）
+  const dest = str(body.destination).trim() || trip.destination;
+  const places = await runPlaceSearch(dest, {
+    origin: str(body.origin).trim() || trip.origin, days: trip.days, travelers: trip.travelers,
+    interests: body.interests !== undefined ? str(body.interests) : trip.interests,
+    mustVisit: body.mustVisit !== undefined ? str(body.mustVisit) : trip.must_visit,
+    pace: body.pace !== undefined ? str(body.pace) : trip.pace,
     exclude: db.prepare('SELECT name FROM place_picks WHERE trip_id=?').all(trip.id).map((r) => r.name),
   });
   let replaced = 0;
@@ -1349,6 +1353,18 @@ actions.suggestplaces = async (body) => {
     added++;
   }
   return { places, added, replaced, mustAdded };
+};
+
+// 还没建房间的新建表单：只搜不存，挑好的随表单保存时一起进地点清单
+actions.searchplaces = async (body) => {
+  const dest = str(body.destination).trim();
+  if (!dest) throw new Error('先填目的地');
+  const places = await runPlaceSearch(dest, {
+    origin: str(body.origin), days: num(body.days, 0), travelers: num(body.travelers, 0),
+    interests: str(body.interests), mustVisit: str(body.mustVisit), pace: str(body.pace) || '适中',
+    exclude: Array.isArray(body.exclude) ? body.exclude.filter((x) => typeof x === 'string') : [],
+  });
+  return { places };
 };
 
 actions.listplacepicks = async (body) => {
