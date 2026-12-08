@@ -29,7 +29,7 @@ const STATUS_FILE = path.join(PKG_VAR, 'update-status.json');
 const TRIGGER_FILE = path.join(PKG_VAR, 'check-update-now');
 const PID_FILE = path.join(PKG_VAR, 'app.pid');
 const LOG_FILE = path.join(PKG_VAR, 'info.log');
-const DEFAULT_FILES = ['server.js', 'proxy.js', 'updater.js', 'version.json', 'public/index.html', 'public/app.js', 'public/style.css'];
+const DEFAULT_FILES = ['server.js', 'proxy.js', 'updater.js', 'version.json', 'public/index.html', 'public/app.js', 'public/style.css', 'public/vendor/leaflet.js', 'public/vendor/leaflet.css'];
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 function log(msg) {
