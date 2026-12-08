@@ -1744,7 +1744,17 @@ function dayHtml(day, di) {
   } else {
     items.forEach((it, i) => {
       const done = isCheckedIn(day.day, it.time, it.title);
-      const leg = legs[i];
+      // 箭头属于“本站点 → 下一站点”，跟在本站点后面。不能按下标取 legs[i]：
+      // legs 是按“站点对”算的（交通条目不占位），而且缺坐标的段会被滤掉导致下标错位。
+      // 改按 from/to 标题匹配，交通条目后面不画箭头。
+      let leg = null;
+      if (it.category !== '交通') {
+        let nextStop = null;
+        for (let j = i + 1; j < items.length; j++) {
+          if (items[j].category !== '交通') { nextStop = items[j]; break; }
+        }
+        if (nextStop) leg = legs.find((l) => l.from === it.title && l.to === nextStop.title) || null;
+      }
       html += `
       <div class="itinerary-item">
         <div class="i-head">
