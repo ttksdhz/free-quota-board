@@ -13,6 +13,8 @@ const DATA_DIR = process.env.DATA_DIR || '/data';
 const APP_DIR = __dirname;
 const PUBLIC_DIR = path.join(APP_DIR, 'public');
 const UA = 'travel-planner-docker/1.1 (contact: local-nas)';
+// 定位服务地址（默认 Nominatim 官方；NAS 上若被墙，可用环境变量指到其他 Nominatim 镜像）
+const NOMINATIM_BASE = (process.env.NOMINATIM_BASE || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
 
 // ---------------------------------------------------------------- 自更新（fpk 云端更新用；Docker 下仅提供状态接口）
 // ----------------------------------------------------------------
@@ -440,7 +442,7 @@ let nominatimQueue = Promise.resolve();
 async function nominatimSearch(q, limit = 5) {
   const task = nominatimQueue.then(async () => {
     await nominatimThrottle();
-    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=' + limit
+    const url = NOMINATIM_BASE + '/search?format=json&limit=' + limit
       + '&accept-language=zh-CN&q=' + encodeURIComponent(q);
     const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error('Nominatim 返回 HTTP ' + res.status);
@@ -466,11 +468,24 @@ function cachePlace(query, hit, city) {
     hit ? hit.display_name : '', hit ? (hit.short_name || '') : '', city || '', nowISO());
 }
 
-async function geocodeCity(city) {
+// 快速探针：Nominatim 从 NAS 常常连不上（每查一次最多等 15 秒），
+// 先花 5 秒探一下，不通就整轮跳过 Nominatim、直接走模型兜底，
+// 免得定位阶段把 25 秒预算耗光、模型兜底根本轮不上。
+async function nominatimReachable() {
+  try {
+    const res = await fetch(NOMINATIM_BASE + '/search?format=json&limit=1&q=Shanghai', {
+      headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(5000),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+async function geocodeCity(city, netOk = true) {
   if (!city) return null;
   const key = 'city:' + city;
   const cached = db.prepare('SELECT * FROM places WHERE query=?').get(key);
   if (cached && cached.lat != null) return { lat: cached.lat, lon: cached.lon, display_name: cached.display_name, short_name: cached.short_name };
+  if (!netOk) return null;
   try {
     const res = await nominatimSearch(city, 1);
     if (res.length) { cachePlace(key, res[0], city); return res[0]; }
@@ -479,7 +494,8 @@ async function geocodeCity(city) {
 }
 
 // 带括号区域提示的地点按区域所在区县选门店；同名异地 >100km 丢弃
-async function geocodePlace(title, city, center) {
+// netOk=false（探针确认 Nominatim 不通）时只读缓存、不发网络请求
+async function geocodePlace(title, city, center, netOk = true) {
   const m = String(title || '').match(/[（(]([^）)]+)[）)]/);
   const area = m ? m[1] : '';
   const name = String(title || '').replace(/[（(][^）)]*[）)]/g, '').trim();
@@ -495,8 +511,12 @@ async function geocodePlace(title, city, center) {
       return { lat: cached.lat, lon: cached.lon, display_name: cached.display_name, short_name: cached.short_name || name };
     }
     // 无缓存，或缓存的是旧的失败空值：一律重新查网络（旧空值不再钉死重试）
+    if (!netOk) return null;
     let res = [];
-    try { res = await nominatimSearch(q, 5); } catch { res = []; }
+    let netErr = false;
+    try { res = await nominatimSearch(q, 5); } catch { res = []; netErr = true; }
+    // 网络本身不通时换个问法也没用，直接放弃本站、不再烧预算
+    if (netErr) return null;
     let pick = null;
     for (const r of res) {
       if (center && haversineKm(r.lat, r.lon, center.lat, center.lon) > 100) continue;
@@ -1767,20 +1787,22 @@ async function computeLeg(a, b, items, stopItems, i, trip) {
   };
 }
 
-// 每日路线：①各站并行定位（Nominatim）②查不到的站一次问模型补坐标 ③各段距离并行算。
-// 整体最多等 25 秒（超时返回已算出的部分，不让网关截断）。
-async function computeRoute(trip, plan, settings, budgetMs = 25000) {
+// 每日路线：①探针确认 Nominatim 通不通，不通整轮跳过、直接走模型兜底
+// ②各站并行定位（Nominatim）③查不到的站一次问模型补坐标 ④各段距离并行算。
+// 整体最多等 30 秒（超时返回已算出的部分，不让网关截断）。
+async function computeRoute(trip, plan, settings, budgetMs = 30000) {
   const planDays = plan.days || [];
   const days = new Array(planDays.length).fill(null);
   const toOut = () => ({ days: days.filter(Boolean).map((d) => ({ day: d.day, stops: d.stops, legs: d.legs || [] })) });
   const run = (async () => {
-    const center = await geocodeCity(trip.destination).catch(() => null);
-    // ① 各站并行定位
+    const netOk = await nominatimReachable();
+    const center = netOk ? await geocodeCity(trip.destination, netOk).catch(() => null) : null;
+    // ① 各站并行定位（Nominatim 不通时只读缓存、不发网络请求）
     await Promise.allSettled(planDays.map(async (day, di) => {
       const items = Array.isArray(day.items) ? day.items : [];
       const stopItems = items.filter((it) => it.category !== '交通');
       const stops = await Promise.all(stopItems.map(async (it) => {
-        const g = await geocodePlace(it.title, trip.destination, center).catch(() => null);
+        const g = await geocodePlace(it.title, trip.destination, center, netOk).catch(() => null);
         return {
           title: it.title,
           shortName: g ? (g.short_name || shortNameOf(it.title)) : shortNameOf(it.title),
@@ -1836,7 +1858,7 @@ actions.getdayroute = async (body) => {
     const ageMin = (Date.now() - new Date(cached.updated_at).getTime()) / 60000;
     if (Number(cached.complete) === 1 || ageMin < 5) return JSON.parse(cached.route_json);
   }
-  const route = await computeRoute(trip, plan, getSettings(), 25000);
+  const route = await computeRoute(trip, plan, getSettings(), 30000);
   const allStops = (route.days || []).flatMap((d) => d.stops || []);
   const complete = allStops.length > 0 && allStops.every((s) => s.lat != null && s.lon != null)
     && (route.days || []).length === (plan.days || []).length && !route.partial;
