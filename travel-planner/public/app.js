@@ -580,25 +580,29 @@ function mountTripForm(root, trip, opts) {
       </div>
     </div>
 
-    <div id="form-buckets" class="hidden">
-      <div class="dropzone">
-        <h4>必须去 <span class="small" id="must-count"></span></h4>
-        <div class="dz-hint">点卡片上的「必须去」。保存时会并入必去点。</div>
-        <div id="must-list"></div>
+    <div class="form-places-grid single">
+      <div id="form-recommend">
+        <h4>AI 推荐地点</h4>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button type="button" class="btn" id="form-suggest">AI 按分类推荐地点</button>
+        </div>
+        <div id="form-pool-slot"></div>
       </div>
-      <div class="dropzone">
-        <h4>选去 <span class="small" id="consider-count"></span></h4>
-        <div class="dz-hint">点卡片上的「选去」。排不下时会说明取舍。</div>
-        <div id="consider-list"></div>
-      </div>
-    </div>
 
-    <div id="form-recommend">
-      <h4>AI 推荐地点</h4>
-      <div class="btn-row" style="justify-content:flex-start;">
-        <button type="button" class="btn" id="form-suggest">AI 按分类推荐地点</button>
+      <div id="form-buckets" class="hidden">
+        <h4>地点清单</h4>
+        <div class="dz-hint">挑好的地方都在这里。</div>
+        <div class="dropzone">
+          <h4>必须去 <span class="small" id="must-count"></span></h4>
+          <div class="dz-hint">点卡片上的「必须去」。保存时会并入必去点。</div>
+          <div id="must-list"></div>
+        </div>
+        <div class="dropzone">
+          <h4>选去 <span class="small" id="consider-count"></span></h4>
+          <div class="dz-hint">点卡片上的「选去」。排不下时会说明取舍。</div>
+          <div id="consider-list"></div>
+        </div>
       </div>
-      <div id="form-pool-slot"></div>
     </div>
 
     <div class="hint err hidden" id="form-error"></div>
@@ -843,6 +847,9 @@ function renderFormBuckets(root) {
   const must = state.formPicks.filter((p) => p.bucket === 'must');
   const consider = state.formPicks.filter((p) => p.bucket === 'consider');
   box.classList.toggle('hidden', state.formPicks.length === 0);
+  // 挑好的地方为空时，AI 推荐一栏占满整行；有了挑好的地方，两栏左右并排
+  const grid = root.querySelector('.form-places-grid');
+  if (grid) grid.classList.toggle('single', state.formPicks.length === 0);
   $('#must-count', box).textContent = must.length ? '（' + must.length + '）' : '';
   $('#consider-count', box).textContent = consider.length ? '（' + consider.length + '）' : '';
   const renderList = (el, list, otherBucket) => {
@@ -1792,16 +1799,15 @@ function renderPlacesSection() {
   <div class="card">
     <div class="rail"><i></i><i></i><i></i></div>
     <h2>地点清单</h2>
-    <details class="fold"><summary>怎么用</summary><div class="body"><p>在需求表单里点「AI 按分类推荐地点」，推荐的先都在候选里；铁定要去的点卡片上的「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
+    <details class="fold"><summary>怎么用</summary><div class="body"><p>这里只列你挑好的地方；推荐的候选地点在需求表单「AI 推荐地点」里挑。铁定要去的点「必须去」，有点心动的点「选去」，生成行程时会优先安排。</p></div></details>
     <div class="bucket-top">
       ${bucketHtml('must', '必须去', '生成行程时一定会排进去')}
       ${bucketHtml('consider', '选去', '优先安排，排不下会说明取舍')}
     </div>
-    ${bucketHtml('pool', '候选地点', '需求表单里推荐的先都在这里，慢慢挑')}
     <div class="add-place-row">
       <input id="add-name" placeholder="比如：夫子庙" aria-label="自己加一个地点">
       <select id="add-cat" aria-label="分类">${PLACE_CATS.map((c) => `<option>${c}</option>`).join('')}</select>
-      <select id="add-bucket" aria-label="放到"><option value="pool">候选地点</option><option value="must">必须去</option><option value="consider">选去</option></select>
+      <select id="add-bucket" aria-label="放到"><option value="must">必须去</option><option value="consider">选去</option></select>
       <button class="btn btn-primary btn-sm" id="btn-add-place">＋ 添加</button>
     </div>
     <div class="hint err hidden" id="add-place-error">先写下地点名字</div>
@@ -1824,9 +1830,8 @@ function renderPlacesSection() {
   };
 }
 const BUCKET_EMPTY = {
-  must: '还没有，在需求表单里填必去地点，或点候选地点卡片上的「必须去」加进来',
+  must: '还没有，在需求表单里填必去地点，或在「AI 推荐地点」里点卡片上的「必须去」加进来',
   consider: '有点心动、还没定的先放这里',
-  pool: '还没有候选地点，在需求表单里点「AI 按分类推荐地点」',
 };
 function pickCardHtml(p, key) {
   return `
