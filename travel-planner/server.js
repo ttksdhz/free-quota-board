@@ -1150,6 +1150,22 @@ actions.submitbrief = async (body) => {
   if (!str(body.destination).trim()) throw new Error('目的地必填');
   const f = deriveDays(tripFieldsFromBody(body));
   const now = nowISO();
+  // 1.1.10：创建者的需求就存在行程记录里。创建者经“我的需求”提交时直接改行程记录，
+  // 不在 brief_submissions 里另建一条——否则创建者会在汇总里出现两次、提交计数多算一人。
+  // 已有的重复提交行一并清掉（以本次提交为准）。
+  const creatorName = (trip.creator_name || '').trim();
+  if (creatorName && creatorName === str(body.personName).trim()) {
+    const keys = Object.keys(f);
+    if (keys.length) {
+      const set = keys.map((k) => `${k}=?`).join(', ');
+      db.prepare(`UPDATE trips SET ${set}, updated_at=? WHERE id=?`).run(...keys.map((k) => f[k]), now, trip.id);
+    }
+    db.prepare('DELETE FROM brief_submissions WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
+    db.prepare('DELETE FROM brief_presence WHERE trip_id=? AND person_name=?').run(trip.id, str(body.personName).trim());
+    addMember(trip.id, str(body.personName).trim());
+    const updated = db.prepare('SELECT * FROM trips WHERE id=?').get(trip.id);
+    return { id: updated.id, submission: null, trip: tripOut(updated) };
+  }
   const existing = db.prepare('SELECT id FROM brief_submissions WHERE trip_id=? AND person_name=?')
     .get(trip.id, str(body.personName).trim());
   const vals = [
