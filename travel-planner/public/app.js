@@ -1145,6 +1145,8 @@ async function renderDetail(app, id) {
   // 1.1.9：恢复 1.1.7 的进房间自动展开——刚加入房间自动展开“我的需求”表单；
   // 1.1.10：表单只带房间共有的目的地/日期/人数作起点，不再预填创建者的整份答案。
   // 否则目的地待定时自动展开“调整需求”表单；只展开其一，避免两个表单同时挡在前面
+  // 1.1.10：表单只带房间共有的目的地/日期/人数作起点，不再预填创建者的整份答案。
+  // 否则目的地待定时自动展开“调整需求”表单；只展开其一，避免两个表单同时挡在前面
   const wasJustJoined = !!state.justJoined;
   if (wasJustJoined && !state.justJoinedHandled) {
     state.justJoinedHandled = true;
@@ -1160,6 +1162,16 @@ async function renderDetail(app, id) {
   if (hasPlan) renderPlanSection();
   if (hasPlan) mountFab();
   updateGenButton();
+  // 上次生成可能还在后台跑（比如网关超时断过一次）：进房间就接着等它
+  if (!hasPlan && !state.generating) {
+    api('genstatus', { id, personName: state.myName }).then((st) => {
+      if (st && st.running && state.view === 'detail' && state.trip && state.trip.id === id) {
+        state.generating = true; state.genStep = 0;
+        updateGenButton();
+        pollGenStatus(showGenProgress());
+      }
+    }).catch(() => {});
+  }
   if (state.briefFormOpen) {
     const bs = $('#brief-slot');
     if (bs) bs.scrollIntoView({ behavior: 'smooth' });
@@ -1206,15 +1218,14 @@ function updateGenButton() {
   }
 }
 
-async function onGenerate(force) {
-  const counts = briefCounts();
-  if (!force && counts.expected === 0) { toast('先填好需求里的人数'); return; }
-  if (!force && !counts.ready && counts.expected > 0) { toast('还差 ' + counts.missing + ' 人提交需求'); return; }
-  state.generating = true; state.genStep = 0;
-  updateGenButton();
+// 生成进度条 + 后台任务轮询（生成在服务端后台跑，前端每 3 秒问一次状态，
+// 就算飞牛网关中途断开也不怕，任务会继续跑完并把行程写入库）
+let genPollTimer = null;
+let genStepTimer = null;
+function showGenProgress() {
   const prog = $('#gen-progress');
+  if (!prog) return null;
   const renderProg = () => {
-    if (!prog) return;
     prog.innerHTML = `
       <div class="progress-wrap card">
         <div class="progress-steps">${GEN_STEPS.map((s, i) =>
@@ -1223,22 +1234,82 @@ async function onGenerate(force) {
       </div>`;
   };
   renderProg();
-  const stepTimer = setInterval(() => {
+  clearInterval(genStepTimer);
+  genStepTimer = setInterval(() => {
     if (state.genStep < GEN_STEPS.length - 1) { state.genStep++; renderProg(); }
   }, 6000);
+  return {
+    finish: () => { clearInterval(genStepTimer); state.genStep = GEN_STEPS.length; renderProg(); },
+    fail: (msg) => { clearInterval(genStepTimer); prog.innerHTML = '<div class="error-box">' + esc(msg || '生成失败') + '</div>'; },
+  };
+}
+function stopGenPolling() { if (genPollTimer) { clearInterval(genPollTimer); genPollTimer = null; } }
+// ui 为 showGenProgress() 的返回值；onDone 在任务完成且有行程时调用
+async function pollGenStatus(ui, onDone) {
+  stopGenPolling();
+  const startedAt = Date.now();
+  let consecutiveFailures = 0;
+  const check = async () => {
+    if (state.view !== 'detail' || !state.trip) { stopGenPolling(); state.generating = false; return; }
+    if (Date.now() - startedAt > 5 * 60 * 1000) {
+      stopGenPolling();
+      state.generating = false;
+      if (ui) ui.fail('生成时间太长，请刷新页面看看行程是不是已经生成了');
+      updateGenButton();
+      return;
+    }
+    let st;
+    try {
+      st = await api('genstatus', { id: state.trip.id, personName: state.myName });
+      consecutiveFailures = 0;
+    } catch (e) {
+      // 轮询本身失败（网络抖动）就继续等；连续失败 5 次才停
+      consecutiveFailures++;
+      if (consecutiveFailures >= 5) {
+        stopGenPolling();
+        state.generating = false;
+        if (ui) ui.fail('状态查询失败，请刷新页面重试');
+        updateGenButton();
+      }
+      return;
+    }
+    if (st.running) return;
+    stopGenPolling();
+    if (st.error) {
+      state.generating = false;
+      if (ui) ui.fail(st.error);
+      updateGenButton();
+      return;
+    }
+    if (st.hasPlan) {
+      if (ui) ui.finish();
+      state.generating = false;
+      if (onDone) { onDone(); return; }
+      toast('行程已生成');
+      await reloadDetail();
+      return;
+    }
+    state.generating = false;
+    if (ui) ui.fail('生成没有返回行程，请重试');
+    updateGenButton();
+  };
+  genPollTimer = setInterval(check, 3000);
+  check();
+}
+
+async function onGenerate(force) {
+  const counts = briefCounts();
+  if (!force && counts.expected === 0) { toast('先填好需求里的人数'); return; }
+  if (!force && !counts.ready && counts.expected > 0) { toast('还差 ' + counts.missing + ' 人提交需求'); return; }
+  state.generating = true; state.genStep = 0;
+  updateGenButton();
+  const ui = showGenProgress();
   try {
-    const data = await api('generateplan', { id: state.trip.id, personName: state.myName });
-    state.genStep = GEN_STEPS.length;
-    renderProg();
-    if (data.plan) state.trip.plan = parseJson(data.plan, data.plan);
-    toast('行程已生成');
-    clearInterval(stepTimer);
-    state.generating = false;
-    await reloadDetail();
+    await api('generateplan', { id: state.trip.id, personName: state.myName });
+    pollGenStatus(ui);
   } catch (e) {
-    clearInterval(stepTimer);
     state.generating = false;
-    if (prog) prog.innerHTML = '<div class="error-box">' + esc(e.message || '生成失败') + '</div>';
+    if (ui) ui.fail(e.message || '生成失败');
     updateGenButton();
   }
 }
@@ -1976,22 +2047,53 @@ function mountFab() {
     input.value = '';
     const btn = $('#fab-send');
     btn.disabled = true; btn.textContent = '调整中…';
+    const doneBtn = () => { btn.disabled = false; btn.textContent = '发送'; };
     try {
-      const data = await api('adjustplan', { id: state.trip.id, personName: state.myName, instruction: text });
-      if (data.plan) state.trip.plan = parseJson(data.plan, data.plan);
-      const d = await api('listtrips', { personName: state.myName });
-      const raw = d.trips || d.list || [];
-      const fresh = raw.map(normTrip).find((x) => x.id === state.trip.id);
-      if (fresh) { state.trip.chat = fresh.chat; if (fresh.plan) state.trip.plan = fresh.plan; }
-      renderFabChat();
-      renderPlanSection();
-      toast('行程已调整');
+      await api('adjustplan', { id: state.trip.id, personName: state.myName, instruction: text });
     } catch (e) {
       toast(e.message || '调整失败');
       renderFabChat();
-    } finally {
-      btn.disabled = false; btn.textContent = '发送';
+      doneBtn();
+      return;
     }
+    // 调整也在服务端后台跑，轮询等结果（跟生成一样，不怕网关超时）
+    const startedAt = Date.now();
+    let failures = 0;
+    const pollTimer = setInterval(async () => {
+      if (Date.now() - startedAt > 5 * 60 * 1000) {
+        clearInterval(pollTimer);
+        toast('调整时间太长，请刷新页面看看行程是不是已经改好了');
+        doneBtn();
+        return;
+      }
+      let st;
+      try {
+        st = await api('genstatus', { id: state.trip.id, personName: state.myName });
+        failures = 0;
+      } catch (e) {
+        failures++;
+        if (failures >= 5) { clearInterval(pollTimer); toast('状态查询失败，请刷新页面重试'); doneBtn(); }
+        return;
+      }
+      if (st.running) return;
+      clearInterval(pollTimer);
+      if (st.error) {
+        toast(st.error || '调整失败');
+        renderFabChat();
+        doneBtn();
+        return;
+      }
+      try {
+        const d = await api('listtrips', { personName: state.myName });
+        const raw = d.trips || d.list || [];
+        const fresh = raw.map(normTrip).find((x) => x.id === state.trip.id);
+        if (fresh) { state.trip.chat = fresh.chat; if (fresh.plan) state.trip.plan = fresh.plan; }
+      } catch (e) { /* 刷新失败就用本地状态 */ }
+      renderFabChat();
+      renderPlanSection();
+      toast('行程已调整');
+      doneBtn();
+    }, 3000);
   }
 }
 
