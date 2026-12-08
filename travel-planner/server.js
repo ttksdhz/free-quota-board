@@ -131,6 +131,10 @@ CREATE TABLE IF NOT EXISTS place_picks(id INTEGER PRIMARY KEY AUTOINCREMENT, tri
 CREATE TABLE IF NOT EXISTS places(id INTEGER PRIMARY KEY AUTOINCREMENT, query TEXT UNIQUE NOT NULL, lat REAL, lon REAL, display_name TEXT DEFAULT '',
   short_name TEXT DEFAULT '', city TEXT DEFAULT '', created_at TEXT NOT NULL);
 
+-- 路线缓存：按行程内容哈希；行程一改就失效。complete=1 才是算完整的路线（所有站点都有坐标），
+-- 不完整的也缓存 5 分钟（避免每次进页面都重算一遍慢查询），过期后重算。
+CREATE TABLE IF NOT EXISTS route_cache(trip_id INTEGER NOT NULL, plan_hash TEXT NOT NULL, route_json TEXT NOT NULL, complete INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY(trip_id, plan_hash));
+
 CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY AUTOINCREMENT, trip_id INTEGER NOT NULL, person_name TEXT NOT NULL, want_places TEXT DEFAULT '',
   must_play TEXT DEFAULT '', budget_cap INTEGER, pace TEXT DEFAULT '', diet TEXT DEFAULT '', transport_ok TEXT DEFAULT '',
   time_limits TEXT DEFAULT '', notes TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -431,19 +435,25 @@ async function nominatimThrottle() {
   lastNominatimAt = Date.now();
 }
 
+// Nominatim 限速 1 次/秒：用一条队把查询串起来，并行调用也不会一拥而上被 403
+let nominatimQueue = Promise.resolve();
 async function nominatimSearch(q, limit = 5) {
-  await nominatimThrottle();
-  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=' + limit
-    + '&accept-language=zh-CN&q=' + encodeURIComponent(q);
-  const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error('Nominatim 返回 HTTP ' + res.status);
-  const arr = await res.json();
-  if (!Array.isArray(arr)) return [];
-  return arr.map((r) => ({
-    lat: parseFloat(r.lat), lon: parseFloat(r.lon),
-    display_name: r.display_name || '',
-    short_name: String(r.display_name || '').split(',')[0].trim(),
-  })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
+  const task = nominatimQueue.then(async () => {
+    await nominatimThrottle();
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=' + limit
+      + '&accept-language=zh-CN&q=' + encodeURIComponent(q);
+    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error('Nominatim 返回 HTTP ' + res.status);
+    const arr = await res.json();
+    if (!Array.isArray(arr)) return [];
+    return arr.map((r) => ({
+      lat: parseFloat(r.lat), lon: parseFloat(r.lon),
+      display_name: r.display_name || '',
+      short_name: String(r.display_name || '').split(',')[0].trim(),
+    })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
+  });
+  nominatimQueue = task.catch(() => {});
+  return task;
 }
 
 function cachePlace(query, hit, city) {
@@ -487,13 +497,15 @@ async function geocodePlace(title, city, center) {
       return { lat: cached.lat, lon: cached.lon, display_name: cached.display_name, short_name: cached.short_name || name };
     }
     let res = [];
-    try { res = await nominatimSearch(q, 5); } catch { res = []; }
+    let searchOk = true;
+    try { res = await nominatimSearch(q, 5); } catch { res = []; searchOk = false; }
     let pick = null;
     for (const r of res) {
       if (center && haversineKm(r.lat, r.lon, center.lat, center.lon) > 100) continue;
       pick = r; break;
     }
-    cachePlace(q, pick, city);
+    // 只有查询本身成功才写缓存：网络超时/被拒不缓存，下次重试；查到了但没结果才缓存空值
+    if (searchOk) cachePlace(q, pick, city);
     if (pick) return { lat: pick.lat, lon: pick.lon, display_name: pick.display_name, short_name: pick.short_name || name };
   }
   return null;
@@ -1701,55 +1713,84 @@ actions.testqweather = async () => {
 };
 
 // ---- 路线 ----
+function simpleHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+// 每日路线：各站点并行定位、各段距离并行算，整体最多等 25 秒（超时返回已算出的部分，
+// 不让网关截断；没算完的定位查询在后台继续跑，会把 places 缓存写暖，下次更快）
+async function computeRoute(trip, plan, budgetMs = 25000) {
+  const center = await geocodeCity(trip.destination).catch(() => null);
+  const planDays = plan.days || [];
+  const days = new Array(planDays.length).fill(null);
+  const jobs = planDays.map(async (day, di) => {
+    const items = Array.isArray(day.items) ? day.items : [];
+    const stopItems = items.filter((it) => it.category !== '交通');
+    const stops = await Promise.all(stopItems.map(async (it) => {
+      const g = await geocodePlace(it.title, trip.destination, center).catch(() => null);
+      return {
+        title: it.title,
+        shortName: g ? (g.short_name || shortNameOf(it.title)) : shortNameOf(it.title),
+        lat: g ? g.lat : null, lon: g ? g.lon : null,
+      };
+    }));
+    const legJobs = [];
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i], b = stops[i + 1];
+      if (a.lat == null || b.lat == null) continue;
+      legJobs.push((async () => {
+        const straight = haversineKm(a.lat, a.lon, b.lat, b.lon);
+        let dist = straight, straightFlag = true;
+        try {
+          const d = await osrmDistanceKm(a, b);
+          if (d <= straight * 2) { dist = d; straightFlag = false; }
+        } catch { /* 回退直线 */ }
+        let mode = modeForDistance(dist, trip);
+        const idxA = items.indexOf(stopItems[i]);
+        const idxB = items.indexOf(stopItems[i + 1]);
+        if (idxA !== -1 && idxB !== -1 && idxB > idxA) {
+          for (let k = idxA + 1; k < idxB; k++) {
+            if (items[k] && items[k].category === '交通') {
+              const m = extractMode((items[k].title || '') + ' ' + (items[k].detail || ''));
+              if (m) { mode = m; break; }
+            }
+          }
+        }
+        return {
+          from: a.title, to: b.title, distanceKm: round1(dist),
+          straight: straightFlag, mode, minutes: minutesFor(dist, mode),
+        };
+      })());
+    }
+    const legs = (await Promise.all(legJobs)).filter(Boolean);
+    days[di] = { day: day.day, stops, legs };
+  });
+  const done = Promise.allSettled(jobs).then(() => ({ days: days.filter(Boolean) }));
+  const timeout = new Promise((r) => setTimeout(() => r({ days: days.filter(Boolean), partial: true }), budgetMs));
+  return Promise.race([done, timeout]);
+}
+
 actions.getdayroute = async (body) => {
   const trip = getTripOrThrow(body.id);
   requireMember(trip, body.personName);
   const plan = safeJson(trip.plan_json, null);
   if (!plan || !Array.isArray(plan.days) || !plan.days.length) throw new Error('还没有生成行程');
-  const center = await geocodeCity(trip.destination);
-  const daysOut = [];
-  for (const day of plan.days) {
-    const items = Array.isArray(day.items) ? day.items : [];
-    const stopItems = items.filter((it) => it.category !== '交通');
-    const stops = [];
-    for (const it of stopItems) {
-      const g = await geocodePlace(it.title, trip.destination, center);
-      stops.push({
-        title: it.title,
-        shortName: g ? (g.short_name || shortNameOf(it.title)) : shortNameOf(it.title),
-        lat: g ? g.lat : null, lon: g ? g.lon : null,
-      });
-    }
-    const legs = [];
-    for (let i = 0; i < stops.length - 1; i++) {
-      const a = stops[i], b = stops[i + 1];
-      if (a.lat == null || b.lat == null) continue;
-      const straight = haversineKm(a.lat, a.lon, b.lat, b.lon);
-      let dist = straight, straightFlag = true;
-      try {
-        const d = await osrmDistanceKm(a, b);
-        if (d <= straight * 2) { dist = d; straightFlag = false; }
-      } catch { /* 回退直线 */ }
-      // 下一条本身是交通条目时用它写明的方式
-      let mode = modeForDistance(dist, trip);
-      const idxA = items.indexOf(stopItems[i]);
-      const idxB = items.indexOf(stopItems[i + 1]);
-      if (idxA !== -1 && idxB !== -1 && idxB > idxA) {
-        for (let k = idxA + 1; k < idxB; k++) {
-          if (items[k] && items[k].category === '交通') {
-            const m = extractMode((items[k].title || '') + ' ' + (items[k].detail || ''));
-            if (m) { mode = m; break; }
-          }
-        }
-      }
-      legs.push({
-        from: a.title, to: b.title, distanceKm: round1(dist),
-        straight: straightFlag, mode, minutes: minutesFor(dist, mode),
-      });
-    }
-    daysOut.push({ day: day.day, stops, legs });
+  const planHash = simpleHash(JSON.stringify(plan.days || []));
+  const cached = db.prepare('SELECT * FROM route_cache WHERE trip_id=? AND plan_hash=?').get(trip.id, planHash);
+  if (cached) {
+    const ageMin = (Date.now() - new Date(cached.updated_at).getTime()) / 60000;
+    if (Number(cached.complete) === 1 || ageMin < 5) return JSON.parse(cached.route_json);
   }
-  return { days: daysOut };
+  const route = await computeRoute(trip, plan, 25000);
+  const allStops = (route.days || []).flatMap((d) => d.stops || []);
+  const complete = allStops.length > 0 && allStops.every((s) => s.lat != null && s.lon != null)
+    && (route.days || []).length === (plan.days || []).length && !route.partial;
+  db.prepare(`INSERT INTO route_cache(trip_id, plan_hash, route_json, complete, updated_at) VALUES(?,?,?,?,?)
+    ON CONFLICT(trip_id, plan_hash) DO UPDATE SET route_json=excluded.route_json, complete=excluded.complete, updated_at=excluded.updated_at`)
+    .run(trip.id, planHash, JSON.stringify(route), complete ? 1 : 0, nowISO());
+  return route;
 };
 
 function extractMode(text) {
