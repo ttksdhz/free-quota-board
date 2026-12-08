@@ -204,14 +204,6 @@ function pickOut(p) {
     sourceUrl: p.source_url, bucket: p.bucket, createdAt: p.created_at,
   };
 }
-function wishOut(w) {
-  return {
-    id: w.id, tripId: w.trip_id, personName: w.person_name, wantPlaces: w.want_places,
-    mustPlay: w.must_play, budgetCap: w.budget_cap, pace: w.pace, diet: w.diet,
-    transportOk: w.transport_ok, timeLimits: w.time_limits, notes: w.notes,
-    createdAt: w.created_at, updatedAt: w.updated_at,
-  };
-}
 function checkinOut(c) {
   return {
     id: c.id, tripId: c.trip_id, day: c.day, time: c.time,
@@ -1303,22 +1295,21 @@ async function runPlaceSearch(destination, opts = {}) {
   return places.slice(0, 18);
 }
 
-actions.previewplaces = async (body) => {
-  const places = await runPlaceSearch(body.destination, {
-    origin: body.origin, days: body.days, travelers: body.travelers,
-    interests: body.interests, mustVisit: body.mustVisit, pace: body.pace, exclude: body.exclude,
-  });
-  return { places };
-};
-
 actions.suggestplaces = async (body) => {
   const trip = getTripOrThrow(body.tripId);
   requireMember(trip, body.personName);
+  const replace = !!body.replace;
+  // 先搜再删：搜索失败时旧候选池原样保留，不丢数据
   const places = await runPlaceSearch(trip.destination, {
     origin: trip.origin, days: trip.days, travelers: trip.travelers,
     interests: trip.interests, mustVisit: trip.must_visit, pace: trip.pace,
     exclude: db.prepare('SELECT name FROM place_picks WHERE trip_id=?').all(trip.id).map((r) => r.name),
   });
+  let replaced = 0;
+  if (replace) {
+    // 换一批：清掉当前还没挑的候选池（必须去 / 选去的不动）；刚清掉的也在排除列表里，不会原样推荐回来
+    replaced = db.prepare("DELETE FROM place_picks WHERE trip_id=? AND bucket='pool'").run(trip.id).changes;
+  }
   let added = 0;
   for (const p of places) {
     const exists = db.prepare('SELECT 1 FROM place_picks WHERE trip_id=? AND name=?').get(trip.id, p.name);
@@ -1327,7 +1318,7 @@ actions.suggestplaces = async (body) => {
       .run(trip.id, p.name, p.category, p.highlight, p.basis, p.sourcePlatform, p.sourceUrl, 'pool', nowISO());
     added++;
   }
-  return { places, added };
+  return { places, added, replaced };
 };
 
 actions.listplacepicks = async (body) => {
@@ -1363,60 +1354,6 @@ actions.deleteplacepick = async (body) => {
   if (!row) throw new Error('该地点不存在');
   requireMember(getTripOrThrow(row.trip_id), body.personName);
   db.prepare('DELETE FROM place_picks WHERE id=?').run(row.id);
-  return { deleted: true };
-};
-
-// ---- 想法 ----
-actions.listwishes = async (body) => {
-  const trip = getTripOrThrow(body.tripId);
-  requireMember(trip, body.personName);
-  const rows = db.prepare('SELECT * FROM wishes WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
-  return { wishes: rows.map(wishOut) };
-};
-
-actions.addwish = async (body) => {
-  const trip = getTripOrThrow(body.tripId);
-  if (!str(body.personName).trim()) throw new Error('先写上是谁的想法（名字或昵称）');
-  requireMember(trip, body.personName);
-  const now = nowISO();
-  const res = db.prepare(`INSERT INTO wishes(trip_id, person_name, want_places, must_play, budget_cap, pace,
-    diet, transport_ok, time_limits, notes, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(trip.id, str(body.personName).trim(), str(body.wantPlaces), str(body.mustPlay),
-      body.budgetCap != null && body.budgetCap !== '' ? num(body.budgetCap, null) : null,
-      str(body.pace), str(body.diet), str(body.transportOk), str(body.timeLimits), str(body.notes), now, now);
-  return { wish: wishOut(db.prepare('SELECT * FROM wishes WHERE id=?').get(res.lastInsertRowid)) };
-};
-
-actions.updatewish = async (body) => {
-  const row = db.prepare('SELECT * FROM wishes WHERE id=?').get(num(body.id, 0));
-  if (!row) throw new Error('该想法不存在');
-  if (!str(body.personName).trim()) throw new Error('先写上是谁的想法（名字或昵称）');
-  requireMember(getTripOrThrow(row.trip_id), body.personName);
-  const sets = [];
-  const vals = [];
-  const map = {
-    personName: 'person_name', wantPlaces: 'want_places', mustPlay: 'must_play',
-    budgetCap: 'budget_cap', pace: 'pace', diet: 'diet', transportOk: 'transport_ok',
-    timeLimits: 'time_limits', notes: 'notes',
-  };
-  for (const [bk, col] of Object.entries(map)) {
-    if (body[bk] === undefined) continue;
-    sets.push(`${col}=?`);
-    vals.push(bk === 'budgetCap'
-      ? (body[bk] != null && body[bk] !== '' ? num(body[bk], null) : null)
-      : str(body[bk]));
-  }
-  if (sets.length) {
-    db.prepare(`UPDATE wishes SET ${sets.join(', ')}, updated_at=? WHERE id=?`).run(...vals, nowISO(), row.id);
-  }
-  return { wish: wishOut(db.prepare('SELECT * FROM wishes WHERE id=?').get(row.id)) };
-};
-
-actions.deletewish = async (body) => {
-  const row = db.prepare('SELECT * FROM wishes WHERE id=?').get(num(body.id, 0));
-  if (!row) throw new Error('该想法不存在');
-  requireMember(getTripOrThrow(row.trip_id), body.personName);
-  db.prepare('DELETE FROM wishes WHERE id=?').run(row.id);
   return { deleted: true };
 };
 
@@ -1467,7 +1404,6 @@ function briefText(b) {
 
 async function buildPlanPrompt(trip, extraInstruction) {
   const briefs = db.prepare('SELECT * FROM brief_submissions WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
-  const wishes = db.prepare('SELECT * FROM wishes WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   const picks = db.prepare('SELECT * FROM place_picks WHERE trip_id=? ORDER BY created_at ASC').all(trip.id);
   const must = picks.filter((p) => p.bucket === 'must');
   const consider = picks.filter((p) => p.bucket === 'consider');
@@ -1490,12 +1426,6 @@ async function buildPlanPrompt(trip, extraInstruction) {
   }
   if (must.length) lines.push('\n必须去的地点：' + must.map((p) => p.name).join('、'));
   if (consider.length) lines.push('\n选去的地点（优先安排）：' + consider.map((p) => p.name).join('、'));
-  if (wishes.length) {
-    lines.push('\n同行者想法：');
-    for (const w of wishes) {
-      lines.push(`- ${w.person_name}：想去 ${w.want_places || ''}；必玩 ${w.must_play || ''}；预算上限 ${w.budget_cap != null ? w.budget_cap + ' 元' : '不限'}；节奏 ${w.pace || ''}；饮食 ${w.diet || ''}；交通接受度 ${w.transport_ok || ''}；时间限制 ${w.time_limits || ''}；备注 ${w.notes || ''}`);
-    }
-  }
   lines.push('\n逐日真实天气（请写入 weatherNote，不要编造天气）：');
   lines.push(weatherLines || '（无天气数据）');
   lines.push('\n证据链接（sourceUrl 只能从中选）：');
