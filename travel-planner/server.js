@@ -475,7 +475,6 @@ async function geocodeCity(city) {
     const res = await nominatimSearch(city, 1);
     if (res.length) { cachePlace(key, res[0], city); return res[0]; }
   } catch { /* 忽略，走 null */ }
-  cachePlace(key, null, city);
   return null;
 }
 
@@ -491,21 +490,20 @@ async function geocodePlace(title, city, center) {
   queries.push(name);
   for (const q of queries) {
     const cached = db.prepare('SELECT * FROM places WHERE query=?').get(q);
-    if (cached) {
-      if (cached.lat == null) continue;
+    if (cached && cached.lat != null) {
       if (center && haversineKm(cached.lat, cached.lon, center.lat, center.lon) > 100) continue;
       return { lat: cached.lat, lon: cached.lon, display_name: cached.display_name, short_name: cached.short_name || name };
     }
+    // 无缓存，或缓存的是旧的失败空值：一律重新查网络（旧空值不再钉死重试）
     let res = [];
-    let searchOk = true;
-    try { res = await nominatimSearch(q, 5); } catch { res = []; searchOk = false; }
+    try { res = await nominatimSearch(q, 5); } catch { res = []; }
     let pick = null;
     for (const r of res) {
       if (center && haversineKm(r.lat, r.lon, center.lat, center.lon) > 100) continue;
       pick = r; break;
     }
-    // 只有查询本身成功才写缓存：网络超时/被拒不缓存，下次重试；查到了但没结果才缓存空值
-    if (searchOk) cachePlace(q, pick, city);
+    // 只缓存真正查到的坐标，空值不写库——失败了下次还能重试
+    if (pick) cachePlace(q, pick, city);
     if (pick) return { lat: pick.lat, lon: pick.lon, display_name: pick.display_name, short_name: pick.short_name || name };
   }
   return null;
@@ -1721,55 +1719,110 @@ function simpleHash(s) {
 
 // 每日路线：各站点并行定位、各段距离并行算，整体最多等 25 秒（超时返回已算出的部分，
 // 不让网关截断；没算完的定位查询在后台继续跑，会把 places 缓存写暖，下次更快）
-async function computeRoute(trip, plan, budgetMs = 25000) {
-  const center = await geocodeCity(trip.destination).catch(() => null);
+// 模型兜底定位：Nominatim 查不到的地点，一次问模型要大致经纬度（著名地点通常准到几百米）。
+// 只接受数字坐标；有城市中心时要求在 100 公里内，否则视为编造而丢弃。
+// 模型给的坐标只进路线缓存，不写 places 表（避免近似值污染正经定位缓存）。
+async function geocodeViaLLM(settings, city, titles, center) {
+  const out = new Map();
+  if (!settings || !settings.api_key || !titles.length) return out;
+  try {
+    const res = await callLLM(settings, [
+      { role: 'system', content: '你是一个地理助手，只输出 JSON，不要输出其他文字。' },
+      { role: 'user', content: `给出以下地点在${city || ''}的大致经纬度。只输出一个 JSON 对象，格式：{"results":[{"title":"地点名","lat":31.23,"lon":121.48}]}。不知道的地点不要编造，直接省略。\n地点：\n${titles.map((t) => '- ' + t).join('\n')}` },
+    ], { json: true, timeoutMs: 20000 });
+    for (const r of (res && res.results) || []) {
+      if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number') continue;
+      if (!Number.isFinite(r.lat) || !Number.isFinite(r.lon)) continue;
+      if (r.lat < -90 || r.lat > 90 || r.lon < -180 || r.lon > 180) continue;
+      if (center && haversineKm(r.lat, r.lon, center.lat, center.lon) > 100) continue;
+      out.set(r.title, { lat: r.lat, lon: r.lon });
+    }
+  } catch (e) {
+    console.error('[geocode llm]', e && e.message ? e.message : e);
+  }
+  return out;
+}
+
+async function computeLeg(a, b, items, stopItems, i, trip) {
+  const straight = haversineKm(a.lat, a.lon, b.lat, b.lon);
+  let dist = straight, straightFlag = true;
+  try {
+    const d = await osrmDistanceKm(a, b);
+    if (d <= straight * 2) { dist = d; straightFlag = false; }
+  } catch { /* 回退直线 */ }
+  let mode = modeForDistance(dist, trip);
+  const idxA = items.indexOf(stopItems[i]);
+  const idxB = items.indexOf(stopItems[i + 1]);
+  if (idxA !== -1 && idxB !== -1 && idxB > idxA) {
+    for (let k = idxA + 1; k < idxB; k++) {
+      if (items[k] && items[k].category === '交通') {
+        const m = extractMode((items[k].title || '') + ' ' + (items[k].detail || ''));
+        if (m) { mode = m; break; }
+      }
+    }
+  }
+  return {
+    from: a.title, to: b.title, distanceKm: round1(dist),
+    straight: straightFlag, mode, minutes: minutesFor(dist, mode),
+  };
+}
+
+// 每日路线：①各站并行定位（Nominatim）②查不到的站一次问模型补坐标 ③各段距离并行算。
+// 整体最多等 25 秒（超时返回已算出的部分，不让网关截断）。
+async function computeRoute(trip, plan, settings, budgetMs = 25000) {
   const planDays = plan.days || [];
   const days = new Array(planDays.length).fill(null);
-  const jobs = planDays.map(async (day, di) => {
-    const items = Array.isArray(day.items) ? day.items : [];
-    const stopItems = items.filter((it) => it.category !== '交通');
-    const stops = await Promise.all(stopItems.map(async (it) => {
-      const g = await geocodePlace(it.title, trip.destination, center).catch(() => null);
-      return {
-        title: it.title,
-        shortName: g ? (g.short_name || shortNameOf(it.title)) : shortNameOf(it.title),
-        lat: g ? g.lat : null, lon: g ? g.lon : null,
-      };
+  const toOut = () => ({ days: days.filter(Boolean).map((d) => ({ day: d.day, stops: d.stops, legs: d.legs || [] })) });
+  const run = (async () => {
+    const center = await geocodeCity(trip.destination).catch(() => null);
+    // ① 各站并行定位
+    await Promise.allSettled(planDays.map(async (day, di) => {
+      const items = Array.isArray(day.items) ? day.items : [];
+      const stopItems = items.filter((it) => it.category !== '交通');
+      const stops = await Promise.all(stopItems.map(async (it) => {
+        const g = await geocodePlace(it.title, trip.destination, center).catch(() => null);
+        return {
+          title: it.title,
+          shortName: g ? (g.short_name || shortNameOf(it.title)) : shortNameOf(it.title),
+          lat: g ? g.lat : null, lon: g ? g.lon : null,
+        };
+      }));
+      days[di] = { day: day.day, items, stopItems, stops, legs: [] };
     }));
-    const legJobs = [];
-    for (let i = 0; i < stops.length - 1; i++) {
-      const a = stops[i], b = stops[i + 1];
-      if (a.lat == null || b.lat == null) continue;
-      legJobs.push((async () => {
-        const straight = haversineKm(a.lat, a.lon, b.lat, b.lon);
-        let dist = straight, straightFlag = true;
-        try {
-          const d = await osrmDistanceKm(a, b);
-          if (d <= straight * 2) { dist = d; straightFlag = false; }
-        } catch { /* 回退直线 */ }
-        let mode = modeForDistance(dist, trip);
-        const idxA = items.indexOf(stopItems[i]);
-        const idxB = items.indexOf(stopItems[i + 1]);
-        if (idxA !== -1 && idxB !== -1 && idxB > idxA) {
-          for (let k = idxA + 1; k < idxB; k++) {
-            if (items[k] && items[k].category === '交通') {
-              const m = extractMode((items[k].title || '') + ' ' + (items[k].detail || ''));
-              if (m) { mode = m; break; }
-            }
+    // ② 模型兜底：Nominatim 查不到的站一次问模型补坐标
+    const missing = [];
+    for (const d of days) {
+      if (!d) continue;
+      for (const s of d.stops) if (s.lat == null && !missing.includes(s.title)) missing.push(s.title);
+    }
+    if (missing.length && settings && settings.api_key) {
+      const byTitle = await geocodeViaLLM(settings, trip.destination, missing, center);
+      for (const d of days) {
+        if (!d) continue;
+        for (const s of d.stops) {
+          if (s.lat == null && byTitle.has(s.title)) {
+            const c = byTitle.get(s.title);
+            s.lat = c.lat; s.lon = c.lon;
           }
         }
-        return {
-          from: a.title, to: b.title, distanceKm: round1(dist),
-          straight: straightFlag, mode, minutes: minutesFor(dist, mode),
-        };
-      })());
+      }
     }
-    const legs = (await Promise.all(legJobs)).filter(Boolean);
-    days[di] = { day: day.day, stops, legs };
-  });
-  const done = Promise.allSettled(jobs).then(() => ({ days: days.filter(Boolean) }));
-  const timeout = new Promise((r) => setTimeout(() => r({ days: days.filter(Boolean), partial: true }), budgetMs));
-  return Promise.race([done, timeout]);
+    // ③ 各段距离并行算（每天内部 Promise.all 保序）
+    await Promise.all(days.map(async (d) => {
+      if (!d) return;
+      const { items, stopItems, stops } = d;
+      const legJobs = [];
+      for (let i = 0; i < stops.length - 1; i++) {
+        const a = stops[i], b = stops[i + 1];
+        if (a.lat == null || b.lat == null) { legJobs.push(Promise.resolve(null)); continue; }
+        legJobs.push(computeLeg(a, b, items, stopItems, i, trip).catch(() => null));
+      }
+      d.legs = (await Promise.all(legJobs)).filter(Boolean);
+    }));
+    return toOut();
+  })();
+  const timeout = new Promise((r) => setTimeout(() => r({ ...toOut(), partial: true }), budgetMs));
+  return Promise.race([run, timeout]);
 }
 
 actions.getdayroute = async (body) => {
@@ -1783,7 +1836,7 @@ actions.getdayroute = async (body) => {
     const ageMin = (Date.now() - new Date(cached.updated_at).getTime()) / 60000;
     if (Number(cached.complete) === 1 || ageMin < 5) return JSON.parse(cached.route_json);
   }
-  const route = await computeRoute(trip, plan, 25000);
+  const route = await computeRoute(trip, plan, getSettings(), 25000);
   const allStops = (route.days || []).flatMap((d) => d.stops || []);
   const complete = allStops.length > 0 && allStops.every((s) => s.lat != null && s.lon != null)
     && (route.days || []).length === (plan.days || []).length && !route.partial;
