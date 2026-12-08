@@ -1748,7 +1748,7 @@ async function geocodeViaLLM(settings, city, titles, center) {
   try {
     const res = await callLLM(settings, [
       { role: 'system', content: '你是一个地理助手，只输出 JSON，不要输出其他文字。' },
-      { role: 'user', content: `给出以下地点在${city || ''}的大致经纬度。只输出一个 JSON 对象，格式：{"results":[{"title":"地点名","lat":31.23,"lon":121.48}]}。不知道的地点不要编造，直接省略。\n地点：\n${titles.map((t) => '- ' + t).join('\n')}` },
+      { role: 'user', content: `给出以下地点在${city || ''}的大致经纬度。只输出一个 JSON 对象，格式：{"results":[{"title":"地点名","lat":31.23,"lon":121.48}]}。某个地点如果不确定精确位置，就给它所在区域（区/商圈/街道）的大致中心坐标；实在连区域都不知道的再省略。\n地点：\n${titles.map((t) => '- ' + t).join('\n')}` },
     ], { json: true, timeoutMs: 20000 });
     for (const r of (res && res.results) || []) {
       if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number') continue;
