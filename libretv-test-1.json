@@ -1,0 +1,1 @@
+{"name": "LibreTV 测试订阅（1 个源）", "version": 2, "sources": [{"isAdult": false, "name": "量子资源", "url": "http://cj.lziapi.com/api.php/provide/vod"}], "liveSources": []}
